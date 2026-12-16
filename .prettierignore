@@ -1,0 +1,6 @@
+dist/
+.astro/
+package-lock.json
+public/
+tools/room/job.json
+src/content/room.json

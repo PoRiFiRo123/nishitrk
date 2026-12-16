@@ -1,0 +1,555 @@
+/* Type, colour and the pieces every page shares. */
+
+@font-face {
+  font-family: Anek;
+  src: url(/fonts/anek.woff2) format('woff2');
+  font-weight: 400 700;
+  font-stretch: 100% 108%;
+  font-display: swap;
+}
+/* Stands in until Anek arrives, stretched to the same width so nothing moves. */
+@font-face {
+  font-family: 'Anek stand-in';
+  src: local('Arial'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 97%;
+  ascent-override: 92%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+/* In a layer, so a page's own styles win whatever order the files load in. */
+@layer base {
+  :root {
+    --marigold: #ffc13b;
+    --coral: #ff7c66;
+    --navy: #082b55;
+    --lamp: #ffb45e;
+
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --gut: clamp(20px, 5vw, 84px);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+    /* words and glass over a dark room */
+    --on: #fff;
+    --on-soft: rgba(255, 255, 255, 0.84);
+    --glass: #0c1413;
+    --glass-fill: 62%;
+    --glass-edge: rgba(255, 255, 255, 0.2);
+    --haze: rgba(6, 12, 24, 0.5);
+
+    /* words on the wall */
+    --paper: #f3f4f0;
+    --card: #fff;
+    --ink: #0f201f;
+    --ink-soft: #4c5d5b;
+    --line: #d5dad4;
+
+    color-scheme: dark;
+  }
+  :root[data-ink='dark'] {
+    --on: #0e1d1c;
+    --on-soft: rgba(14, 29, 28, 0.82);
+    --glass: #fff;
+    --glass-fill: 68%;
+    --glass-edge: rgba(255, 255, 255, 0.85);
+    --haze: rgba(240, 237, 232, 0.82);
+  }
+  :root[data-ink='dark'] {
+    background: #d9d4cc;
+  }
+  :root[data-tone='dark'] {
+    --paper: color-mix(in oklab, #1c151b 91%, var(--lamp));
+    --card: color-mix(in oklab, var(--paper) 92%, #fff);
+    --ink: #f7f1ea;
+    --ink-soft: #c0b6b4;
+    --line: color-mix(in oklab, var(--paper) 84%, #fff);
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background: #14100c;
+    transition: background-color 0.35s ease;
+    scrollbar-color: rgba(128, 140, 138, 0.55) transparent;
+    scrollbar-gutter: stable;
+  }
+  body {
+    margin: 0;
+    font:
+      400 18px/1.5 Anek,
+      'Anek stand-in',
+      Arial,
+      sans-serif;
+    color: var(--ink);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure,
+  fieldset,
+  pre {
+    margin: 0;
+    padding: 0;
+  }
+  ul,
+  ol {
+    list-style: none;
+  }
+  fieldset {
+    border: 0;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  button,
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    cursor: pointer;
+    border: 0;
+    background: none;
+    padding: 0;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  a,
+  button,
+  label {
+    touch-action: manipulation;
+  }
+  button,
+  .btn,
+  .dock a,
+  .apps a {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  ::selection {
+    background: var(--marigold);
+    color: #10201f;
+  }
+  :focus-visible {
+    outline: 3px solid var(--marigold);
+    outline-offset: 3px;
+    border-radius: 10px;
+  }
+
+  h1,
+  h2 {
+    font-stretch: 108%;
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 0.96;
+    text-wrap: balance;
+  }
+  .big {
+    font-size: clamp(40px, 6.2vw, 88px);
+  }
+
+  .skip {
+    position: fixed;
+    left: 16px;
+    top: -80px;
+    z-index: 90;
+    background: var(--marigold);
+    color: #10201f;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-weight: 600;
+  }
+  .skip:focus {
+    top: calc(var(--safe-top) + 12px);
+  }
+
+  /* ---------- the room behind everything ---------- */
+
+  /* The canvas is as tall as the window without its address bar, so nothing resizes while you scroll. */
+  #room,
+  .photo {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
+  }
+  #probe {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 100vh;
+    height: 100svh;
+    visibility: hidden;
+  }
+  #room {
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+  [data-room='live'] #room {
+    opacity: 1;
+  }
+  .photo {
+    z-index: -2;
+    overflow: hidden;
+    background: #14100c;
+  }
+  [data-light='morning'] .photo,
+  [data-light='day'] .photo {
+    background: linear-gradient(#e3ded7 56%, #2f8f90 56% 76%, #6f4a31 76%);
+  }
+  .photo img {
+    position: absolute;
+    max-width: none;
+  }
+  .photo div {
+    position: absolute;
+    inset: 0;
+    background: center / cover;
+  }
+  /* the same shade behind the words that the live room has */
+  .photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #000 20%, transparent 58%);
+    -webkit-mask-image: linear-gradient(#000 50%, transparent 86%);
+    mask-image: linear-gradient(#000 50%, transparent 86%);
+    opacity: 0;
+  }
+  [data-light='gold'] .photo::after {
+    opacity: 0.31;
+  }
+  [data-light='evening'] .photo::after {
+    opacity: 0.15;
+  }
+  @media (max-aspect-ratio: 9/10) {
+    .photo::after {
+      background: linear-gradient(#000 16%, transparent 47%);
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  /* ---------- top line ---------- */
+
+  .bar {
+    position: fixed;
+    z-index: 40;
+    inset: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: max(18px, calc(var(--safe-top) + 4px)) var(--gut) 12px;
+    pointer-events: none;
+    color: var(--on);
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1.2;
+    transition:
+      color 0.35s ease,
+      opacity 0.25s ease,
+      visibility 0.25s;
+  }
+  .bar > * {
+    pointer-events: auto;
+  }
+  .bar a {
+    text-decoration: none;
+    padding: 8px 0;
+    white-space: nowrap;
+  }
+  .bar p {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bar b {
+    font-weight: 600;
+  }
+
+  /* ---------- glass, buttons ---------- */
+
+  .glass {
+    color: var(--on);
+    background: color-mix(in srgb, var(--glass) var(--glass-fill), transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.7);
+    backdrop-filter: blur(20px) saturate(1.7);
+    box-shadow:
+      inset 0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 18px 44px -18px rgba(0, 0, 0, 0.45);
+    transition:
+      background-color 0.35s ease,
+      color 0.35s ease,
+      box-shadow 0.35s ease;
+  }
+  /* Blur costs a lot on slower phones: swap it for a fuller tint there. */
+  [data-pace='easy'] .glass {
+    --glass-fill: 92%;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 50px;
+    padding: 2px 24px 0;
+    border-radius: 99px;
+    font-weight: 650;
+    font-size: 18px;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-decoration: none;
+    background: var(--marigold);
+    color: #10201f;
+    transition:
+      transform 0.14s var(--out),
+      background-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn--line {
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  .actions {
+    display: flex;
+    gap: 12px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+      background: #ffd069;
+    }
+    .btn--line:hover {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+  }
+
+  /* ---------- dock: the same floating tab bar my apps use ---------- */
+
+  .dock {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: calc(max(var(--safe-bottom), 10px) + 8px);
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    transition:
+      opacity 0.2s ease,
+      visibility 0.2s,
+      transform 0.3s var(--out);
+  }
+  .dock nav {
+    position: relative;
+    display: flex;
+    padding: 5px;
+    border-radius: 99px;
+  }
+  .dock a {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 0 20px 0 16px;
+    border-radius: 99px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1.1;
+    transition: transform 0.14s var(--out);
+  }
+  .dock a span {
+    padding-top: 2px;
+  }
+  .dock a:active {
+    transform: scale(0.95);
+  }
+  .dock svg {
+    width: 21px;
+    height: 21px;
+    flex: none;
+  }
+  .dock__on {
+    position: absolute;
+    left: 0;
+    top: 5px;
+    bottom: 5px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--on) 14%, transparent);
+    opacity: 0;
+    transition:
+      transform 0.34s var(--out),
+      width 0.34s var(--out),
+      opacity 0.2s ease;
+  }
+  .bulb {
+    flex: none;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    transition:
+      transform 0.14s var(--out),
+      background-color 0.25s ease,
+      color 0.25s ease;
+  }
+  .bulb:active {
+    transform: scale(0.93);
+  }
+  .dock .bulb svg {
+    width: 27px;
+    height: 27px;
+  }
+  .bulb[aria-pressed='true'] {
+    background: var(--lamp);
+    color: #1a1208;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 8px 30px -6px color-mix(in srgb, var(--lamp) 75%, transparent);
+  }
+  .bulb__rays {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .bulb[aria-pressed='true'] .bulb__rays {
+    opacity: 1;
+  }
+  /* over the wall the dock takes the wall's colours */
+  [data-dock='wall'] .dock {
+    --on: var(--ink);
+    --glass: var(--card);
+    --glass-fill: 80%;
+    --glass-edge: var(--line);
+  }
+
+  @media (max-width: 760px) {
+    .dock a {
+      flex-direction: column;
+      gap: 1px;
+      width: clamp(60px, 17vw, 74px);
+      padding: 2px 0 0;
+      font-size: 12.5px;
+      letter-spacing: -0.005em;
+    }
+    .dock svg {
+      width: 23px;
+      height: 23px;
+    }
+  }
+  @media (max-width: 380px) {
+    .dock a {
+      font-size: 12px;
+    }
+  }
+  @media (min-width: 761px) and (max-height: 500px) {
+    .dock nav {
+      padding: 4px;
+    }
+    .dock a {
+      min-height: 44px;
+    }
+    .bulb {
+      width: 52px;
+      height: 52px;
+    }
+  }
+
+  /* ---------- tall screens ---------- */
+
+  @media (max-aspect-ratio: 9/10) {
+    .bar {
+      justify-content: flex-start;
+      font-size: 17px;
+    }
+    .bar::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 -22px;
+      z-index: -1;
+      background: linear-gradient(var(--haze) 35%, transparent);
+    }
+  }
+
+  /* ---------- page not found ---------- */
+
+  .lost {
+    min-height: 100svh;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 18px;
+    padding: 100px var(--gut);
+    color: var(--on);
+  }
+  .lost h1 {
+    font-size: clamp(44px, 8vw, 120px);
+    max-width: 9ch;
+  }
+  .lost p {
+    font-size: 20px;
+  }
+
+  /* ---------- what people ask their device for ---------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+      --glass-fill: 95% !important;
+    }
+  }
+  @media (prefers-contrast: more) {
+    :root {
+      --glass-fill: 97% !important;
+      --on-soft: var(--on);
+      --ink-soft: var(--ink);
+    }
+  }
+}

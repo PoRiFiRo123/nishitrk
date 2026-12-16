@@ -1,0 +1,39 @@
+---
+import type { Project } from '../content/projects';
+import Device from './Device.astro';
+interface Props {
+  project: Project;
+  /** h1 on the project's own page, h2 when it opens over the room. */
+  heading: 'h1' | 'h2';
+}
+const { project: p, heading: Heading } = Astro.props;
+const flat = (on: string) => on === 'display' || on === 'browser';
+---
+
+<article class="view" data-view={p.id} style={`--deep:${p.paint[0]};--light:${p.paint[1]}`}>
+  <header class="view__head">
+    <Heading class="view__name">{p.name}</Heading>
+    {p.line && <p class="view__line">{p.line}</p>}
+    {(p.code || p.site) && (
+      <p class="view__links">
+        {p.site && (
+          <a class="btn" href={p.site} target="_blank" rel="noopener">
+            Website
+          </a>
+        )}
+        {p.code && (
+          <a class="btn" href={p.code} target="_blank" rel="noopener">
+            Code
+          </a>
+        )}
+      </p>
+    )}
+  </header>
+  <ul class="screens" tabindex="0" aria-label={`Screens from ${p.name}`}>
+    {p.screens.map((s, i) => (
+      <li class={flat(s.on) ? 'flat' : 'tall'}>
+        <Device screen={s} alt={`${p.name}, screen ${i + 1}`} eager={i < 4} />
+      </li>
+    ))}
+  </ul>
+</article>

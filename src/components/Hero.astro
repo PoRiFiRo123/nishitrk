@@ -1,0 +1,104 @@
+---
+import { me } from '../content/me';
+const lights = [
+  ['now', 'Now', 'linear-gradient(135deg,#ffd27a 50%,#31508f 50%)'],
+  ['morning', 'Morning', '#ffe9c9'],
+  ['gold', 'Golden hour', 'linear-gradient(#ff9c4c,#b0567f)'],
+  ['evening', 'Evening', '#ffab5e'],
+];
+/** Things in the picture you can press: where they are, where they lead, what they are called. */
+const things = [
+  ['frame', 'frame', 'Frame'],
+  ['phone', 'paisa-pulse', 'Paisa Pulse'],
+  ['bike', 'motoplay', 'MotoPlay'],
+  ['helmet', 'motoplay', 'MotoPlay'],
+  ['monitor', 'boomi', 'Boomi'],
+];
+---
+
+<section class="hero" id="top" aria-label="Introduction">
+  <div class="hero__copy">
+    <h1>
+      <span>I’m {me.name}.</span> This room runs on my code.
+    </h1>
+    <p>
+      {me.role} at {me.employer}, {me.city}.{' '}
+      <span class="hero__more">Change the light, flick the bulb, then scroll to look around.</span>
+    </p>
+    <div class="actions">
+      <a class="btn" href="/projects" data-open-projects>
+        See my projects
+      </a>
+      <a class="btn btn--line" href="#contact">
+        Leave a note
+      </a>
+    </div>
+  </div>
+
+  <div class="spots">
+    {things.map(([at, stop, name]) => (
+      <button
+        type="button"
+        class="spot"
+        data-at={at}
+        data-stop={stop}
+        tabindex={at === 'helmet' ? -1 : undefined}
+        aria-hidden={at === 'helmet' ? 'true' : undefined}
+      >
+        <span class="glass">{name}</span>
+      </button>
+    ))}
+    <a class="spot" data-at="sheet" href="/projects/sticker-port" data-project="sticker-port">
+      <span class="glass">Sticker Port</span>
+    </a>
+    <button type="button" class="spot" data-at="switch" aria-label="Light switch on the wall"></button>
+    <button
+      type="button"
+      class="spot"
+      data-at="bulb"
+      aria-label="Flick me: tap to switch the bulb, drag to swing it"
+    >
+      <span class="glass spot__tip">Flick me</span>
+    </button>
+  </div>
+
+  <div class="lights">
+    <div class="lights__row" role="group" aria-label="Light in the room">
+      {lights.map(([key, name, dot], i) => (
+        <>
+          <button
+            type="button"
+            class="chip"
+            data-light={key}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+            style={`--dot:${dot}`}
+          >
+            <i />
+            {name}
+          </button>
+          {i === 0 && (
+            <button
+              type="button"
+              class="chip"
+              data-scene="Boomi"
+              aria-pressed="false"
+              style="--dot:linear-gradient(135deg,#ff7c66 50%,#0b3a6e 50%)"
+            >
+              <i />
+              Boomi
+            </button>
+          )}
+        </>
+      ))}
+      <button
+        type="button"
+        class="chip"
+        data-scene="Party"
+        aria-pressed="false"
+        style="--dot:conic-gradient(#ff2d87,#7a3cff,#14b8ff,#ffd400,#ff2d87)"
+      >
+        <i></i>Party
+      </button>
+    </div>
+  </div>
+</section>

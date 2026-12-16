@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.astro/
+.vercel/
+.env
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+
+# made by the scripts in tools/room
+tools/room/out/
+tools/room/*.pkl
+tools/room/teak*
+tools/room/wall_*

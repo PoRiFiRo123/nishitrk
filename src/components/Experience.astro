@@ -1,0 +1,65 @@
+---
+import { experience, work } from '../content/me';
+/** One small drawing per step, on a 24 px grid. They repeat if you add more steps. */
+const drawings = [
+  'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20',
+  'M4 7h6v6H4zM14 11h6v6h-6zM10 10h2.500v4H14',
+  'M5 12.500l4.500 4.500L19 7.500',
+  'M3.500 13h4l2.500-7 4 12 2.500-5h4',
+];
+---
+
+<section class="work" id="experience">
+  <div class="work__in">
+    <h2 class="big">{work.title}</h2>
+    <p class="work__intro">{work.intro}</p>
+    <ol class="flowline" style={`--steps:${work.steps.length}`}>
+      <li class="flowline__start" aria-hidden="true">
+        <i>
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8.500 5.500v13l10.500-6.500z"></path>
+          </svg>
+        </i>
+      </li>
+      {work.steps.map((s, i) => (
+        <li>
+          <i aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.1"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d={drawings[i % drawings.length]} />
+            </svg>
+          </i>
+          <h3>{s.name}</h3>
+          <p>{s.text}</p>
+        </li>
+      ))}
+    </ol>
+    <p class="work__small">{work.small}</p>
+  </div>
+</section>
+
+<section class="part career" id="career">
+  <div class="career__say">
+    <h2 class="big">How I got here</h2>
+    <p>Marked on the door frame, newest at the top.</p>
+  </div>
+  <div class="door">
+    <div class="door__frame" aria-hidden="true"></div>
+    <svg aria-hidden="true"></svg>
+    <ol>
+      {experience.map((e) => (
+        <li data-from={e.from} data-to={e.to}>
+          <p class="door__when">{e.when}</p>
+          <h3>{e.org}</h3>
+          <p>{e.text}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

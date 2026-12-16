@@ -1,0 +1,48 @@
+---
+import Icon from './Icon.astro';
+/** `home` is true on the page with the room, where the sections are. */
+const { home = false, current = '' } = Astro.props as { home?: boolean; current?: string };
+const to = (id: string) => (home ? `#${id}` : `/#${id}`);
+const tabs = [
+  { name: 'Projects', icon: 'projects', href: '/projects', key: 'projects' },
+  { name: 'Experience', icon: 'experience', href: to('experience'), key: 'experience' },
+  { name: 'Skills', icon: 'skills', href: to('skills'), key: 'skills' },
+  { name: 'Contact', icon: 'contact', href: to('contact'), key: 'contact' },
+] as const;
+---
+
+<div class="dock">
+  <nav class="glass" aria-label="Main">
+    <i class="dock__on" aria-hidden="true"></i>
+    {tabs.map((t) => (
+      <a
+        href={t.href}
+        data-tab={t.key}
+        data-open-projects={t.key === 'projects' ? '' : undefined}
+        aria-current={t.key === current ? 'page' : undefined}
+      >
+        <Icon name={t.icon} />
+        <span>{t.name}</span>
+      </a>
+    ))}
+  </nav>
+  {home && (
+    <button type="button" class="bulb glass" aria-pressed="false" aria-label="Room light">
+      <svg
+        viewBox="0 0 28 28"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M10 19.500c0-2.300-3-3.800-3-7.500a7 7 0 0 1 14 0c0 3.700-3 5.200-3 7.500z" />
+        <path d="M11 23h6" />
+        <g class="bulb__rays">
+          <path d="M14 1.500v1.200M4 5l.9.900M24 5l-.9.900M1.800 13H3M25 13h1.200" />
+        </g>
+      </svg>
+    </button>
+  )}
+</div>

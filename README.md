@@ -1,0 +1,91 @@
+# nishitrk.tech
+
+The personal site of Nishit Kirani. The first screen is a 3D room that the page lights live; under
+it is plain HTML, so search engines and slow phones get everything too. Every project has its own
+address, and one panel to browse them all.
+
+Built with [Astro](https://astro.build). No UI framework, no tracking, no cookies.
+
+## Run it
+
+Needs Node 22.12 or newer.
+
+```sh
+npm install
+npm run dev        # http://localhost:4321, reloads as you edit
+npm run build      # makes the finished site in dist/
+npm run preview    # serves dist/ the way it will run online
+npm run check      # finds type errors
+```
+
+## Change the words
+
+| File                      | What is in it                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `src/content/me.ts`       | Name, job, the line Google shows, what you do at Boomi, experience, skills, about |
+| `src/content/projects.ts` | Every project: name, links, screenshots, and a `line` about it                    |
+
+`line` is empty for every project. Write one sentence in your own words and it shows up on the
+project's page, on its card in the room, and in search results.
+
+After changing your name or job title, run `npm run pictures share` so the share cards match.
+
+## Add a project
+
+1. Save its icon as `public/icons/<id>.webp`, square, 256 by 256.
+2. Save its screenshots as WebP in `public/shots/`.
+3. Add an entry to `src/content/projects.ts`. `on` picks the frame drawn around a screenshot:
+   `phone`, `android`, `display` or `browser`.
+4. Run `npm run pictures share` for its share card. This needs Google Chrome on your computer.
+
+The panel, the project's page, the sitemap and the search data all follow from that entry.
+
+## Put it online
+
+1. In [Vercel](https://vercel.com/new), import the repo. It recognises Astro; change nothing.
+2. In the project, open Settings, then Domains. Add `nishitrk.tech`, then `www.nishitrk.tech` set
+   to redirect to it.
+3. In Cloudflare, open `nishitrk.tech`, then DNS, and add both records with the proxy off (grey
+   cloud). If Vercel shows other values on its Domains page, use those.
+
+   | Type  | Name  | Content                |
+   | ----- | ----- | ---------------------- |
+   | A     | `@`   | `76.76.21.21`          |
+   | CNAME | `www` | `cname.vercel-dns.com` |
+
+Every push to `main` goes live by itself after that.
+
+The note on the contact screen is copied and LinkedIn opens, so nothing needs setting up. To have
+notes sent to your inbox instead, make a form at [Formspree](https://formspree.io) and put its
+address in Vercel as `PUBLIC_NOTE_ENDPOINT` (see `.env.example`), then redeploy.
+
+## Get found on Google
+
+The site does its part: each page has its own title, description, address and structured data that
+says who you are, and `/sitemap.xml` lists them all. Google still has to be told:
+
+1. In [Search Console](https://search.google.com/search-console), add `nishitrk.tech` as a Domain
+   property. Google gives you a TXT record; add it in Cloudflare.
+2. Under Sitemaps, submit `https://nishitrk.tech/sitemap.xml`.
+3. Paste `https://nishitrk.tech/` in the bar at the top and press Request indexing.
+4. Put `https://nishitrk.tech` on your LinkedIn and GitHub profiles. Those links are how Google
+   learns that this is the site for your name.
+5. Redirect or delete the old portfolio copies on `vercel.app`, so they don't compete with it.
+6. For Bing, import the site from Search Console at [Bing Webmaster Tools](https://www.bing.com/webmasters).
+
+## How it is put together
+
+| Folder                 | What is in it                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `src/pages`            | The home page, `/projects`, `/projects/<id>`, the 404 page, sitemap and robots.txt   |
+| `src/components`       | One file per part of the page                                                        |
+| `src/scripts/panel.ts` | The projects panel: opening, switching, the address bar, keyboard and finger         |
+| `src/scripts/room`     | The live room: light, camera, screens, and the wires that link them                  |
+| `src/styles`           | `base` for shared parts, then `room`, `sections` and `panel`                         |
+| `public/room`          | The room's light pictures and photos                                                 |
+| `tools`                | `pictures.mjs` takes the share cards and room photos; `room/` is the 3D scene itself |
+
+How the room works: each light was rendered on its own in Blender. A WebGL shader adds them up at
+whatever strength the moment needs, and draws the live screens on top. Nothing is drawn while
+nothing moves. Computers without a graphics chip get photographs instead; add `?live` to the
+address to force the live room.

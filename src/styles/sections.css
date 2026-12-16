@@ -1,0 +1,463 @@
+/* The wall that slides over the room: more projects, the day job, the door frame, skills, about. */
+
+.sheet {
+  position: relative;
+  z-index: 1;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 40px;
+  overflow: clip;
+  box-shadow: 0 -30px 80px -30px rgba(0, 0, 0, 0.5);
+  transition:
+    background-color 0.5s ease,
+    color 0.5s ease;
+}
+/* plaster, painted on: only the two light parts need it */
+#more,
+.career {
+  position: relative;
+  isolation: isolate;
+  background: var(--paper);
+  transition: background-color 0.5s ease;
+}
+#more::before,
+.career::before,
+.work::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(/tex/plaster.webp) 0 0/460px;
+  mix-blend-mode: soft-light;
+  opacity: 0.42;
+  pointer-events: none;
+}
+[data-tone='dark'] #more::before,
+[data-tone='dark'] .career::before {
+  opacity: 0.2;
+}
+
+.part {
+  padding: clamp(84px, 10vw, 150px) max(var(--gut), calc((100vw - 1360px) / 2));
+  scroll-margin-top: -20px;
+}
+
+/* ---------- more on the wall ---------- */
+
+.more__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+}
+.wall {
+  --frame: clamp(7px, 0.9vw, 13px);
+  --mat: clamp(9px, 1.5vw, 22px);
+  --edge: calc(2 * (var(--frame) + var(--mat)));
+  --space: clamp(18px, 3vw, 46px);
+  display: grid;
+  gap: clamp(30px, 4vw, 60px);
+  margin-top: clamp(36px, 4.4vw, 66px);
+}
+.wall__row {
+  display: grid;
+  gap: var(--space);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+/* the phone print gets just enough width to stand as tall as its neighbour */
+.wall__row--mixed {
+  grid-template-columns: calc(var(--edge) + (100% - var(--space) - 2 * var(--edge)) / 4.4786) minmax(0, 1fr);
+}
+.print {
+  display: grid;
+  gap: 16px;
+  text-decoration: none;
+}
+.print figure {
+  padding: var(--frame);
+  background: #17110c url(/tex/teak.webp) center/900px;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.5),
+    9px 14px 12px -6px rgba(8, 20, 20, 0.3),
+    22px 38px 50px -14px rgba(8, 20, 20, 0.36);
+  transition: transform 0.3s var(--out);
+}
+.print:active figure {
+  transform: scale(0.99);
+}
+.print figure > div {
+  padding: var(--mat);
+  background: #fbfaf6;
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.35);
+}
+.print img {
+  width: 100%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+.print b {
+  font-weight: 650;
+  font-size: clamp(21px, 1.9vw, 28px);
+  line-height: 1.1;
+  font-stretch: 104%;
+  letter-spacing: -0.01em;
+}
+.print p {
+  color: var(--ink-soft);
+  font-size: 17px;
+  margin-top: 6px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .print:hover figure {
+    transform: translate(-2px, -5px);
+  }
+}
+
+/* ---------- the day job ---------- */
+
+.work {
+  position: relative;
+  isolation: isolate;
+  background: var(--navy);
+  border-top: 16px solid var(--coral);
+  color: #fff;
+}
+.work::before {
+  opacity: 0.24;
+}
+.work__in {
+  padding: clamp(76px, 9vw, 136px) max(var(--gut), calc((100vw - 1360px) / 2)) clamp(56px, 6vw, 88px);
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+  gap: 26px clamp(30px, 6vw, 110px);
+}
+.work .big {
+  max-width: 8ch;
+}
+.work__intro {
+  align-self: end;
+  font-size: clamp(20px, 1.75vw, 25px);
+  line-height: 1.5;
+  max-width: 33em;
+  color: #e3ebf6;
+  text-wrap: pretty;
+}
+/* the job as a flow: start, then one step after another */
+.flowline {
+  --node: clamp(58px, 5vw, 76px);
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: calc(var(--node) + clamp(26px, 4.4vw, 72px)) repeat(var(--steps), minmax(0, 1fr));
+  margin-top: clamp(40px, 5vw, 76px);
+}
+.flowline li {
+  position: relative;
+  padding-right: clamp(16px, 2.4vw, 36px);
+}
+.flowline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: var(--node);
+  right: 0;
+  top: calc(var(--node) / 2 - 2px);
+  height: 4px;
+  background: radial-gradient(circle, var(--coral) 2px, transparent 2.4px) 5px 0/14px 4px repeat-x;
+}
+.flowline i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--node);
+  height: var(--node);
+  border-radius: 28%;
+  background: #fff;
+  color: var(--navy);
+}
+.flowline__start i {
+  border-radius: 50%;
+  background: var(--coral);
+}
+.flowline svg {
+  width: 46%;
+  height: 46%;
+}
+.flowline h3 {
+  margin-top: 20px;
+  font-weight: 650;
+  font-size: clamp(22px, 1.9vw, 28px);
+  line-height: 1.12;
+  font-stretch: 104%;
+  letter-spacing: -0.01em;
+}
+.flowline p {
+  margin-top: 7px;
+  color: #c6d6ea;
+  font-size: 18px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.work__small {
+  grid-column: 1/-1;
+  margin-top: clamp(26px, 3vw, 46px);
+  color: #a9bfda;
+  font-size: 16px;
+}
+
+/* ---------- the door frame ---------- */
+
+.career {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 40px clamp(30px, 6vw, 110px);
+}
+.career__say {
+  position: sticky;
+  top: 120px;
+  align-self: start;
+  display: grid;
+  gap: 20px;
+}
+.career__say p {
+  color: var(--ink-soft);
+  font-size: clamp(19px, 1.5vw, 22px);
+  line-height: 1.45;
+  max-width: 32ch;
+  text-wrap: balance;
+}
+.door {
+  position: relative;
+}
+.door ol {
+  display: grid;
+  gap: 30px;
+}
+.door li {
+  display: grid;
+  gap: 3px;
+}
+.door h3 {
+  font-weight: 650;
+  font-size: clamp(22px, 2vw, 29px);
+  line-height: 1.08;
+  letter-spacing: -0.012em;
+  font-stretch: 104%;
+}
+.door li p {
+  color: var(--ink-soft);
+  font-size: 18px;
+  line-height: 1.38;
+  max-width: 34em;
+  text-wrap: pretty;
+}
+.door li .door__when {
+  font-weight: 600;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.door__frame,
+.door svg {
+  display: none;
+}
+/* once the script has measured it, the entries hang at their dates */
+.door[data-drawn] ol {
+  display: block;
+}
+.door[data-drawn] li {
+  position: absolute;
+  right: 0;
+}
+.door[data-drawn] svg {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.door path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.door rect {
+  fill: var(--span, var(--marigold));
+}
+.door[data-drawn] .door__frame {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 74px;
+  background: url(/tex/teakv.webp) 0 0/100% auto;
+  border-radius: 4px;
+  box-shadow:
+    inset 1px 0 1px rgba(255, 255, 255, 0.35),
+    inset -1px 0 2px rgba(0, 0, 0, 0.4),
+    8px 12px 20px -6px rgba(8, 20, 20, 0.4);
+}
+.door__frame i {
+  position: absolute;
+  right: 0;
+  width: 12px;
+  height: 1.5px;
+  background: #20120a;
+  opacity: 0.6;
+}
+.door__frame i.half {
+  width: 22px;
+  opacity: 0.85;
+}
+.door__frame b {
+  position: absolute;
+  left: 8px;
+  transform: translateY(-118%);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1;
+  color: #1c0f07;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the teal dado: skills and about ---------- */
+
+.dado {
+  color: #f6f3ea;
+  background: linear-gradient(180deg, #1a656b, #15565c 60%, #114a50);
+  border-top: 16px solid var(--marigold);
+  box-shadow: inset 0 24px 40px -30px rgba(0, 0, 0, 0.6);
+}
+.dado .part {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 34px clamp(30px, 6vw, 110px);
+}
+.dado .part + .part {
+  padding-top: 0;
+  padding-bottom: clamp(120px, 13vw, 190px);
+}
+.skills > div {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  gap: 6px 24px;
+  padding: clamp(16px, 1.5vw, 22px) 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+}
+.skills > div:last-child {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+}
+.skills dt {
+  color: #cfe3e0;
+  font-size: 19px;
+  line-height: 1.5;
+  padding-top: 3px;
+}
+.skills ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px clamp(16px, 1.7vw, 28px);
+}
+.skills li {
+  font-weight: 650;
+  font-size: clamp(22px, 1.85vw, 27px);
+  line-height: 1.34;
+  letter-spacing: -0.008em;
+}
+.about > div {
+  display: grid;
+  gap: 24px;
+}
+.about p {
+  font-size: clamp(20px, 1.75vw, 25px);
+  line-height: 1.5;
+  max-width: 34em;
+  color: #eef4f2;
+  text-wrap: pretty;
+}
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 760px) {
+  .sheet {
+    border-radius: 30px;
+  }
+  .wall__row,
+  .wall__row--mixed {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  .print--tall {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 20px;
+  }
+  .work {
+    border-top-width: 12px;
+  }
+  .work__in,
+  .career,
+  .dado .part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work .big {
+    max-width: none;
+  }
+  .flowline {
+    --node: 54px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 16px;
+  }
+  .flowline li {
+    display: grid;
+    grid-template-columns: var(--node) minmax(0, 1fr);
+    column-gap: 18px;
+    align-content: start;
+    padding: 0 0 30px;
+  }
+  .flowline i {
+    grid-row: 1/3;
+  }
+  .flowline h3 {
+    margin-top: 2px;
+  }
+  .flowline p {
+    margin-top: 4px;
+  }
+  .flowline li:not(:last-child)::before {
+    left: calc(var(--node) / 2 - 2px);
+    right: auto;
+    top: var(--node);
+    bottom: 0;
+    width: 4px;
+    height: auto;
+    background: radial-gradient(circle, var(--coral) 2px, transparent 2.4px) 0 5px/4px 14px repeat-y;
+  }
+  .career__say {
+    position: static;
+  }
+  .door[data-drawn] .door__frame {
+    width: 46px;
+  }
+  .door__frame b {
+    font-size: 15px;
+    left: 5px;
+  }
+  .door__frame i {
+    width: 8px;
+  }
+  .door__frame i.half {
+    width: 14px;
+  }
+  .skills > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skills dt {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+}

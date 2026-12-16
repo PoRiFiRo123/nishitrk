@@ -1,0 +1,137 @@
+---
+import { me } from '../content/me';
+import { project, tour } from '../content/projects';
+import Icon from './Icon.astro';
+
+const next = (i: number) => (tour[i + 1] ? `stop-${tour[i + 1]}` : 'more');
+const nextName = (i: number) => {
+  const id = tour[i + 1];
+  return !id ? 'More projects' : id === 'boomi' ? 'Boomi' : project(id).name;
+};
+
+/** Switches that change what a device in the room shows: label and layer of its screen. */
+const switches: Record<string, { device: string; label: string; options: [string, number][] }> = {
+  frame: {
+    device: 'frame',
+    label: 'What the display shows',
+    options: [
+      ['Morning', 1],
+      ['Rain', 2],
+      ['Lights', 3],
+      ['Night', 4],
+    ],
+  },
+  'paisa-pulse': {
+    device: 'phone',
+    label: 'What the phone shows',
+    options: [
+      ['Home', 0],
+      ['Add', 1],
+      ['Activity', 2],
+    ],
+  },
+  motoplay: {
+    device: 'bike',
+    label: 'What the bike phone shows',
+    options: [
+      ['Connected', 1],
+      ['Ready', 0],
+    ],
+  },
+};
+const scenes = [
+  ['Ocean', 'linear-gradient(160deg,#0b6bd8,#12c5b8)'],
+  ['Sunset', 'linear-gradient(170deg,#5b2a6e,#ff5a3c 70%,#ffb35c)'],
+  ['Party', 'conic-gradient(from 40deg at 60% 30%,#ff2d87,#7a3cff,#14b8ff,#ff2d87)'],
+  ['Forest', 'linear-gradient(160deg,#0f5c33,#6cc24a)'],
+  ['Fireplace', 'radial-gradient(90% 110% at 50% 110%,#ffb03a,#e2481a 46%,#4b1209)'],
+  ['Warm', 'linear-gradient(165deg,#b9702a,#ffcf8d)'],
+];
+---
+
+<section id="tour" aria-label="A walk through the room">
+  {tour.map((id, i) => {
+    if (id === 'boomi')
+      return (
+        <article class="stop stop--boomi" id="stop-boomi" data-stop="boomi">
+          <div class="stop__pin">
+            <div class="card glass">
+              <h2>Boomi</h2>
+              <p>
+                <span class="wide-only">My day job. </span>I’m a {me.role} at Boomi Software India
+                <span class="wide-only">, here in {me.city}</span>.
+              </p>
+              <p class="stop__said" role="status" />
+              <div class="actions">
+                <button type="button" class="btn btn--run" data-connect>
+                  Connect the room
+                </button>
+                <a class="btn btn--line" href="#experience">
+                  My work
+                </a>
+                <a class="onward" href={`#${next(i)}`} aria-label={`Next: ${nextName(i)}`}>
+                  <Icon name="down" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+      );
+    const p = project(id);
+    const s = switches[id];
+    return (
+      <article class="stop" id={`stop-${id}`} data-stop={id}>
+        <div class="stop__pin">
+          <div class="card glass">
+            <h2>{p.name}</h2>
+            {p.line && <p>{p.line}</p>}
+            {s && (
+              <div class="switch" role="group" aria-label={s.label} data-device={s.device}>
+                <i />
+                {s.options.map(([name, layer], k) => (
+                  <button type="button" data-layer={layer} aria-pressed={k === 0 ? 'true' : 'false'}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {id === 'room-lights' && (
+              <>
+                <div class="scenes" role="group" aria-label="Bulb scenes">
+                  {scenes.map(([name, paint]) => (
+                    <button
+                      type="button"
+                      class="scene"
+                      data-scene={name}
+                      aria-pressed="false"
+                      style={`--paint:${paint}`}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                <label class="hue">
+                  Any colour
+                  <input type="range" min="0" max="359" value="210" />
+                </label>
+              </>
+            )}
+            <div class="actions">
+              <a class="btn" href={`/projects/${id}`} data-project={id}>
+                See the screens
+              </a>
+              {p.code && (
+                <a class="btn btn--line" href={p.code} target="_blank" rel="noopener">
+                  Code
+                </a>
+              )}
+              <a class="onward" href={`#${next(i)}`} aria-label={`Next: ${nextName(i)}`}>
+                <Icon name="down" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  })}
+</section>

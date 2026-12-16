@@ -1,0 +1,31 @@
+---
+import '../../styles/panel.css';
+import Dock from '../../components/Dock.astro';
+import ProjectsPanel from '../../components/ProjectsPanel.astro';
+import { me } from '../../content/me';
+import Page from '../../layouts/Page.astro';
+import { projectsData } from '../../lib/search';
+
+const title = `Projects by ${me.name}`;
+const summary = `Apps, devices and websites built by ${me.name}, ${me.role} at ${me.employer} in ${me.city}. Pick one to see its screens.`;
+---
+
+<Page
+  title={title}
+  summary={summary}
+  path="/projects"
+  panel="all"
+  share="projects"
+  data={projectsData(title)}
+>
+  <header class="bar">
+    <a href="/">{me.name}</a>
+  </header>
+  <main>
+    <ProjectsPanel />
+  </main>
+  <Dock current="projects" />
+  <script>
+    import '../../scripts/panel-page';
+  </script>
+</Page>

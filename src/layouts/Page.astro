@@ -1,0 +1,90 @@
+---
+import { existsSync } from 'node:fs';
+import '../styles/base.css';
+import { me } from '../content/me';
+import { heroView } from '../lib/hero-view';
+import { lightAt, minuteInBengaluru } from '../lib/light';
+import { address } from '../lib/search';
+
+interface Props {
+  title: string;
+  summary: string;
+  /** Path of the page, such as /projects/frame */
+  path: string;
+  /** Card in public/og, without the extension. `npm run pictures share` makes them. */
+  share: string;
+  /** Structured data for search engines, as JSON. */
+  data: string;
+  /** Set on pages that are the projects panel: the whole list, or one project. */
+  panel?: 'all' | 'one';
+  /** Pages that should stay out of search results. */
+  hidden?: boolean;
+}
+const { title, summary, path, share, data, panel, hidden = false } = Astro.props;
+const url = address(path);
+// a project without a card of its own yet shares the one of the projects page
+const image = address(`/og/${existsSync(`public/og/${share}.jpg`) ? share : 'projects'}.jpg`);
+
+// Runs before anything is drawn: picks the light for the time of day in Bengaluru.
+const early = `(function(d){var l=(${lightAt})((${minuteInBengaluru})()),dark=l==='morning'||l==='day';
+d.dataset.light=l;d.dataset.ink=dark?'dark':'light';d.dataset.tone=dark?'light':'dark';})(document.documentElement)`;
+
+// Puts up a photo of the room straight away, lined up with the live room that replaces it, and sets the clock.
+const photo = `(function(){var m=(${minuteInBengaluru})(),clock=document.getElementById('clock');
+if(clock)clock.textContent=((Math.floor(m/60)+11)%12+1)+':'+String(m%60).padStart(2,'0')+(m<720?' am':' pm');
+var box=document.querySelector('.photo'),img=box.querySelector('img'),d=document.documentElement;
+var view=${heroView};
+var wide={x0:-1.8,x1:1.8,z0:.42,z1:2.34},tall={x0:-.93,x1:.97,z0:.28,z1:2.58};
+window.framePhoto=function(){var W=box.clientWidth,H=box.clientHeight,F=document.getElementById('probe').offsetHeight||H,p=W/F<.9,r=p?tall:wide,lift=0;
+var copy=document.querySelector('.hero__copy');if(p&&copy){var b=copy.getBoundingClientRect();lift=Math.max(0,Math.min(.13,((b.bottom+scrollY+12)/F-.372)*2.08));}
+if(copy)d.style.setProperty('--drop',(lift/2.08*F).toFixed(1)+'px');
+var v=view(W,F,p&&!copy?.06:lift),k=W/(2*v.hw);
+img.style.cssText='width:'+(r.x1-r.x0)*k+'px;height:'+(r.z1-r.z0)*k+'px;left:'+(r.x0-v.x+v.hw)*k+'px;top:'+(v.z+v.hh-r.z1)*k+'px';
+var src=box.dataset.base+'room/photo-'+(p?'tall':'wide')+'-'+d.dataset.light+'.webp';if(img.getAttribute('src')!==src)img.src=src;};
+framePhoto();addEventListener('resize',framePhoto);})()`;
+---
+
+<!doctype html>
+<html lang="en" data-light="morning" data-ink="dark" data-tone="light" data-base="/" data-panel-state={panel}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={summary} />
+    <meta name="author" content={me.name} />
+    <meta name="robots" content={hidden ? 'noindex' : 'index, follow, max-image-preview:large'} />
+    {!hidden && <link rel="canonical" href={url} />}
+
+    <meta property="og:type" content={path === '/' ? 'profile' : 'website'} />
+    <meta property="og:site_name" content={me.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={summary} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#d9d6d0" />
+    <link rel="me" href={me.github} />
+    <link rel="me" href={me.linkedin} />
+    <link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline set:html={early} />
+    <script is:inline type="application/ld+json" set:html={data} />
+    <slot name="head" />
+  </head>
+  <body>
+    <slot name="first" />
+    <i id="probe" aria-hidden="true"></i>
+    <div class="photo" data-base="/" aria-hidden="true">
+      <img alt="" decoding="async" fetchpriority="high" />
+    </div>
+    <slot />
+    <script is:inline set:html={photo} />
+  </body>
+</html>

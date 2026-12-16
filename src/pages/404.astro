@@ -1,0 +1,22 @@
+---
+import { me } from '../content/me';
+import Page from '../layouts/Page.astro';
+---
+
+<Page title={`Page not found, ${me.name}`} summary={me.summary} path="/404" share="home" data="{}" hidden>
+  <header class="bar">
+    <a href="/">{me.name}</a>
+  </header>
+  <main class="lost">
+    <h1>Nobody’s in this room.</h1>
+    <p>The page you were after isn’t here.</p>
+    <p class="actions">
+      <a class="btn" href="/">
+        Go to the main room
+      </a>
+      <a class="btn btn--line" href="/projects">
+        See my projects
+      </a>
+    </p>
+  </main>
+</Page>

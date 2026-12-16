@@ -1,0 +1,642 @@
+/*
+ * The projects panel. Wide screens: a window with the list on the left and the picked project
+ * on the right. Tall screens: all the projects as app icons first; pick one and it fills the
+ * screen, with the icons lined up under your thumb to switch.
+ */
+
+.panel__shade {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(7, 12, 14, 0.5);
+}
+.panel__box {
+  position: fixed;
+  z-index: 51;
+  inset: 26px clamp(20px, 2.8vw, 48px) calc(max(var(--safe-bottom), 10px) + 84px);
+  max-width: 1560px;
+  margin-inline: auto;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 276px minmax(0, 1fr);
+  border-radius: 36px;
+  overflow: clip;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 50px 120px -30px rgba(0, 0, 0, 0.7);
+  outline: 0;
+}
+
+/* ---------- the list ---------- */
+
+.apps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 14px 18px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.apps__title {
+  padding: 0 12px;
+  font-size: 30px;
+}
+.apps ul {
+  display: grid;
+  gap: 2px;
+}
+.apps a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 12px;
+  border-radius: 18px;
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.1;
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+.apps a span {
+  padding-top: 3px;
+}
+.apps img {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 23%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+  transition: transform 0.2s var(--out);
+}
+.apps a:active img {
+  transform: scale(0.93);
+}
+.apps__on {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  height: 60px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  opacity: 0;
+}
+.apps[data-ready] .apps__on {
+  opacity: 1;
+  transition: transform 0.28s var(--out);
+}
+.apps:not([data-ready]) a[aria-current] {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .apps a:not([aria-current]):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+/* ---------- the picked project ---------- */
+
+.panel__view {
+  position: relative;
+  overflow: hidden;
+  background: #16302f;
+}
+.view {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  color: #fff;
+  background: color-mix(in oklab, var(--deep) 62%, var(--light));
+}
+.view::before,
+.view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.view::before {
+  background: url(/tex/plaster.webp) 0 0/460px;
+  mix-blend-mode: soft-light;
+  opacity: 0.24;
+}
+.view::after {
+  background: linear-gradient(
+    112deg,
+    rgba(255, 255, 255, 0.11),
+    rgba(255, 255, 255, 0) 46%,
+    rgba(0, 0, 0, 0.26)
+  );
+}
+.view__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 30px 92px 0 clamp(26px, 3vw, 48px);
+  min-height: 92px;
+}
+.view__name {
+  font-size: clamp(40px, 4.6vw, 72px);
+}
+.view__links {
+  display: flex;
+  gap: 10px;
+}
+.view__line {
+  grid-column: 1/-1;
+  order: 3;
+  font-size: clamp(18px, 1.4vw, 21px);
+  line-height: 1.4;
+  max-width: 40em;
+}
+.view .btn {
+  background: #fff;
+  color: #12211f;
+}
+@media (hover: hover) and (pointer: fine) {
+  .view .btn:hover {
+    background: #eef1ec;
+  }
+}
+
+/* screens stand in one row; flat ones stack in twos where the space is tall */
+.screens {
+  --rows: 1;
+  --gap: clamp(20px, 2.4vw, 40px);
+  container-type: size;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  grid-template-rows: repeat(var(--rows), auto);
+  align-content: center;
+  align-items: center;
+  justify-content: safe center;
+  gap: var(--gap);
+  padding: 0 clamp(26px, 3vw, 48px);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: clamp(26px, 3vw, 48px);
+  scrollbar-width: none;
+}
+.screens::-webkit-scrollbar {
+  display: none;
+}
+.screens:focus-visible {
+  outline-offset: -6px;
+  outline-color: #fff;
+}
+.screens li {
+  scroll-snap-align: start;
+}
+.screens li.tall {
+  grid-row: span var(--rows);
+}
+/* keeps the last screen off the edge */
+.screens::after {
+  content: '';
+  width: 1px;
+  grid-row: 1 / span var(--rows);
+}
+
+.device {
+  --w: 280px;
+  width: var(--w);
+}
+.device img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ratio);
+  background: rgba(0, 0, 0, 0.35);
+}
+.device--phone,
+.device--android {
+  --w: min(calc((100cqh - 64px) * var(--ratio) * 0.985), 74cqw);
+  padding: calc(var(--w) * 0.03);
+  background: #08090a;
+  border-radius: calc(var(--w) * 0.145);
+  box-shadow:
+    0 0 0 1.5px #4a4d52,
+    0 0 0 4px #15171a,
+    0 0 0 5px #5b5f66,
+    0 24px 30px -14px rgba(0, 0, 0, 0.55);
+}
+.device--phone img {
+  border-radius: calc(var(--w) * 0.118);
+}
+.device--android {
+  border-radius: calc(var(--w) * 0.1);
+}
+.device--android img {
+  border-radius: calc(var(--w) * 0.075);
+}
+.device--display {
+  --w: min(
+    calc((100cqh - 72px - (var(--rows) - 1) * var(--gap)) / var(--rows) * var(--ratio)),
+    84cqw,
+    1080px
+  );
+  padding: calc(var(--w) * 0.014);
+  background: #131417;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px #3a3d42,
+    0 24px 30px -14px rgba(0, 0, 0, 0.55);
+}
+.device--display img {
+  border-radius: 8px;
+}
+.device--browser {
+  --w: min(
+    calc((100cqh - 104px - (var(--rows) - 1) * var(--gap)) / var(--rows) * var(--ratio)),
+    86cqw,
+    1080px
+  );
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.2),
+    0 24px 30px -14px rgba(0, 0, 0, 0.5);
+}
+.device--browser::before {
+  content: '';
+  display: block;
+  height: 30px;
+  background:
+    radial-gradient(circle at 18px 50%, #ff5f57 5px, transparent 5.6px),
+    radial-gradient(circle at 36px 50%, #febc2e 5px, transparent 5.6px),
+    radial-gradient(circle at 54px 50%, #28c840 5px, transparent 5.6px), #e9eaec;
+}
+
+/* ---------- buttons on the window ---------- */
+
+.panel__arrows {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.panel__close,
+.panel__arrows button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: #12211f;
+  background: rgba(255, 255, 255, 0.94);
+  transition:
+    transform 0.14s var(--out),
+    background-color 0.2s ease,
+    opacity 0.2s ease,
+    visibility 0.2s;
+}
+.panel__close:active,
+.panel__arrows button:active {
+  transform: scale(0.93);
+}
+.panel__close svg,
+.panel__arrows svg {
+  width: 21px;
+  height: 21px;
+}
+.panel__close {
+  position: absolute;
+  right: 24px;
+  top: 30px;
+}
+.panel__arrows button {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(50% + 46px);
+  margin-top: -24px;
+  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.5);
+}
+.panel__arrows [data-by='-1'] {
+  left: calc(276px + 14px);
+}
+.panel__arrows [data-by='1'] {
+  right: 14px;
+}
+.panel__arrows button:disabled {
+  opacity: 0;
+  visibility: hidden;
+}
+.panel:not([data-live]) .panel__arrows {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .panel__close:hover,
+  .panel__arrows button:hover {
+    background: #fff;
+  }
+}
+
+/* ---------- behind the window ---------- */
+
+[data-panel-open] {
+  overflow: hidden;
+}
+
+/* ---------- tall screens ---------- */
+
+@media (max-aspect-ratio: 9/10), (max-width: 760px) {
+  .panel__arrows {
+    display: none;
+  }
+
+  /* all projects: a sheet of app icons above the dock */
+  [data-panel='all'] .panel__box {
+    inset: auto 10px calc(max(var(--safe-bottom), 10px) + 80px);
+    max-width: 520px;
+    display: block;
+    border-radius: 36px;
+    color: var(--on);
+    background: color-mix(in srgb, var(--glass) 80%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7);
+    backdrop-filter: blur(26px) saturate(1.7);
+    box-shadow:
+      inset 0 0 0 1px var(--glass-edge),
+      0 30px 70px -20px rgba(0, 0, 0, 0.6);
+  }
+  [data-panel='all'] .panel__shade {
+    background: rgba(7, 12, 14, 0.28);
+  }
+  [data-panel='all'] .panel__view {
+    display: none;
+  }
+  [data-panel='all'] .panel__close {
+    right: 16px;
+    top: 16px;
+    width: 44px;
+    height: 44px;
+    color: var(--on);
+    background: color-mix(in srgb, var(--on) 12%, transparent);
+  }
+  .apps {
+    padding: 20px 12px 16px;
+    gap: 16px;
+    overflow: visible;
+  }
+  .apps__title {
+    padding: 4px 12px 0;
+    font-size: 32px;
+  }
+  .apps__on {
+    display: none;
+  }
+  .apps ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(6px, 1.2svh, 14px) 0;
+  }
+  .apps a,
+  .apps:not([data-ready]) a[aria-current] {
+    flex-direction: column;
+    gap: 7px;
+    padding: 6px 2px;
+    font-size: 15px;
+    background: none;
+  }
+  .apps a span {
+    padding: 0;
+  }
+  .apps img {
+    width: clamp(58px, 18vw, 82px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  /* one project: it fills the screen and the icons line up below */
+  [data-panel='one'] .panel__box {
+    inset: 0;
+    max-width: none;
+    display: block;
+    border-radius: 0;
+    background: #16302f;
+  }
+  [data-panel='one'] .panel__shade {
+    display: none;
+  }
+  [data-panel='one'] .panel__view {
+    position: absolute;
+    inset: 0;
+  }
+  [data-panel='one'] .panel__close {
+    right: 16px;
+    top: calc(var(--safe-top) + 14px);
+  }
+  .view {
+    --rail: calc(max(var(--safe-bottom), 10px) + 78px);
+    padding-bottom: var(--rail);
+  }
+  .view__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: calc(var(--safe-top) + 14px) 76px 0 20px;
+    min-height: 0;
+  }
+  .view__name {
+    flex-basis: 100%;
+    font-size: clamp(36px, 10.4vw, 64px);
+    line-height: 48px;
+    padding-top: 2px;
+  }
+  .view__line {
+    order: 0;
+    font-size: 17px;
+  }
+  .view__links .btn {
+    min-height: 44px;
+    padding-inline: 18px;
+    font-size: 17px;
+  }
+  .screens {
+    --rows: 2;
+    --gap: 18px;
+    padding: 0 20px;
+    scroll-padding-inline: 20px;
+    scroll-snap-type: x mandatory;
+  }
+  .screens li {
+    scroll-snap-align: center;
+  }
+  .device--display {
+    --w: min(calc((100cqh - 72px - var(--gap)) / 2 * var(--ratio)), 92cqw, 620px);
+  }
+  .device--browser {
+    --w: min(calc((100cqh - 104px - var(--gap)) / 2 * var(--ratio)), 94cqw, 620px);
+  }
+
+  [data-panel='one'] .apps {
+    position: absolute;
+    z-index: 2;
+    left: 8px;
+    right: 8px;
+    bottom: calc(max(var(--safe-bottom), 10px) + 6px);
+    max-width: 560px;
+    margin-inline: auto;
+    padding: 0 6px;
+    border-radius: 26px;
+    background: rgba(12, 18, 18, 0.62);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    touch-action: none;
+  }
+  [data-panel='one'] .apps__title,
+  [data-panel='one'] .apps a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-panel='one'] .apps ul {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 0;
+  }
+  [data-panel='one'] .apps a {
+    height: 60px;
+    padding: 0;
+    justify-content: center;
+  }
+  [data-panel='one'] .apps img {
+    width: min(34px, 84%);
+    transform: scale(var(--near, 1));
+    transform-origin: 50% 88%;
+  }
+  [data-panel='one'] .apps a[aria-current] {
+    --near: 1.34;
+  }
+  [data-panel='one'] .apps a[aria-current] img {
+    box-shadow:
+      0 0 0 1.6px #fff,
+      0 6px 14px -4px rgba(0, 0, 0, 0.6);
+  }
+
+  /* the rail takes the dock's place */
+  [data-panel-state='one'] .dock {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-50%) translateY(16px);
+  }
+}
+
+/* tablets held upright: the name and its links share a line */
+@media (max-aspect-ratio: 9/10) and (min-width: 620px) {
+  .view__head {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: calc(var(--safe-top) + 30px) 106px 0 34px;
+  }
+  .view__name {
+    flex: 1 1 auto;
+    line-height: 1;
+    padding: 0;
+  }
+  .screens {
+    --gap: 28px;
+    padding-inline: 34px;
+    scroll-padding-inline: 34px;
+  }
+  .screens li {
+    scroll-snap-align: start;
+  }
+  [data-panel='one'] .panel__close {
+    right: 34px;
+    top: calc(var(--safe-top) + 34px);
+    width: 54px;
+    height: 54px;
+  }
+  [data-panel='one'] .apps {
+    bottom: calc(max(var(--safe-bottom), 10px) + 10px);
+  }
+}
+
+/* ---------- small and short landscape windows ---------- */
+
+@media (min-aspect-ratio: 9/10) and (min-width: 761px) and (max-height: 720px) {
+  .apps {
+    padding-block: 18px 12px;
+    gap: 8px;
+  }
+  .apps__title {
+    font-size: 26px;
+  }
+  .apps a {
+    padding-block: 4px;
+    font-size: 18px;
+  }
+  .apps img {
+    width: clamp(32px, 5.4svh, 40px);
+    height: auto;
+  }
+}
+@media (min-aspect-ratio: 9/10) and (min-width: 761px) and (max-height: 560px) {
+  .apps img {
+    width: 40px;
+  }
+  .panel__box {
+    inset: 8px max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px));
+    grid-template-columns: 66px minmax(0, 1fr);
+    border-radius: 24px;
+  }
+  .apps {
+    padding: 8px;
+  }
+  .apps__title,
+  .apps a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .apps a {
+    padding: 4px;
+    justify-content: center;
+  }
+  .apps__on {
+    left: 8px;
+    right: 8px;
+  }
+  .view__head {
+    padding: 10px 72px 0 20px;
+    min-height: 56px;
+  }
+  .view__name {
+    font-size: 32px;
+  }
+  .view__links .btn {
+    min-height: 44px;
+  }
+  .panel__close {
+    right: 14px;
+    top: 12px;
+    width: 44px;
+    height: 44px;
+  }
+  .panel__arrows [data-by='-1'] {
+    left: calc(66px + 8px);
+  }
+  .device--phone,
+  .device--android {
+    --w: min(calc((100cqh - 34px) * var(--ratio) * 0.985), 74cqw);
+  }
+  .device--display {
+    --w: min(calc((100cqh - 36px) * var(--ratio)), 84cqw);
+  }
+  .device--browser {
+    --w: min(calc((100cqh - 66px) * var(--ratio)), 86cqw);
+  }
+  [data-panel-state='one'] .dock {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

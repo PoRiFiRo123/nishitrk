@@ -1,0 +1,89 @@
+---
+import { me } from '../content/me';
+/**
+ * Where notes are sent: a form address from Formspree or a similar service, set as
+ * PUBLIC_NOTE_ENDPOINT. Without it the note is copied and LinkedIn opens instead.
+ */
+const endpoint = import.meta.env.PUBLIC_NOTE_ENDPOINT || '';
+const reasons = ['A job', 'An app or site', 'Saying hello'];
+---
+
+<section class="contact" id="contact">
+  <form
+    class="note glass"
+    method="post"
+    action={endpoint || undefined}
+    data-endpoint={endpoint || undefined}
+    novalidate
+  >
+    <h2>Leave a note on my wall</h2>
+    <p class="note__hint">Type, and watch it land on the display.</p>
+    <canvas class="note__mini" width="640" height="375" aria-hidden="true"></canvas>
+    <div class="field">
+      <label for="note-text">
+        Your note <span id="note-left">140</span>
+      </label>
+      <textarea
+        id="note-text"
+        name="message"
+        rows="3"
+        maxlength="140"
+        aria-describedby="note-text-error"
+      ></textarea>
+      <em id="note-text-error" role="alert"></em>
+    </div>
+    <div class="field field--row">
+      <label for="note-name">Your name</label>
+      <input
+        type="text"
+        id="note-name"
+        name="name"
+        maxlength="24"
+        autocomplete="name"
+        aria-describedby="note-name-error"
+      />
+      <em id="note-name-error" role="alert"></em>
+    </div>
+    {endpoint && (
+      <div class="field field--row">
+        <label for="note-email">Your email</label>
+        <input
+          type="email"
+          id="note-email"
+          name="email"
+          autocomplete="email"
+          inputmode="email"
+          aria-describedby="note-email-error"
+        />
+        <em id="note-email-error" role="alert" />
+      </div>
+    )}
+    <fieldset class="field">
+      <legend>It’s about</legend>
+      <div class="reasons">
+        {reasons.map((r, i) => (
+          <label>
+            <input type="radio" name="about" value={r} checked={i === 0} />
+            {r}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+    {endpoint ? (
+      <button class="btn" type="submit">
+        Send the note
+      </button>
+    ) : (
+      <a class="btn" href={me.linkedin} target="_blank" rel="noopener" data-copy>
+        Copy and open LinkedIn
+      </a>
+    )}
+    <div class="note__done" role="status" hidden>
+      <p></p>
+      <pre hidden></pre>
+      <a class="btn btn--line" href={me.linkedin} target="_blank" rel="noopener" hidden>
+        Open LinkedIn
+      </a>
+    </div>
+  </form>
+</section>

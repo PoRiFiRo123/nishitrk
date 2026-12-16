@@ -1,0 +1,28 @@
+---
+/* Line icons drawn for this site, on a 24 px grid. */
+const paths = {
+  right: 'M4 12h16M13 5l7 7-7 7',
+  left: 'M20 12H4M11 5l-7 7 7 7',
+  down: 'M12 4v16M5 13l7 7 7-7',
+  close: 'M6 6l12 12M18 6L6 18',
+  projects: 'M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z',
+  experience: 'M4 8h16v11.500H4zM9 8V5h6v3M4 13h16',
+  skills: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5',
+  contact: 'M4 5.500h16v13H4zM4.500 6.500l7.500 6.500 7.500-6.500',
+} as const;
+interface Props {
+  name: keyof typeof paths;
+}
+---
+
+<svg
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2.1"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <path d={paths[Astro.props.name]}></path>
+</svg>

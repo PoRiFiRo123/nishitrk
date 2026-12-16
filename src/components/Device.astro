@@ -1,0 +1,23 @@
+---
+import sharp from 'sharp';
+import type { Screen } from '../content/projects';
+interface Props {
+  screen: Screen;
+  alt: string;
+  eager?: boolean;
+}
+const { screen, alt, eager = false } = Astro.props;
+// the real size of the file, so the page never jumps while it loads
+const { width, height } = await sharp(`public/${screen.src}.webp`).metadata();
+---
+
+<div class:list={['device', `device--${screen.on}`]} style={`--ratio:${(width / height).toFixed(4)}`}>
+  <img
+    src={`/${screen.src}.webp`}
+    width={width}
+    height={height}
+    alt={alt}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+  />
+</div>

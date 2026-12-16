@@ -1,0 +1,49 @@
+---
+/* The projects that don't stand in the room hang on the wall after it. */
+import { project } from '../content/projects';
+const hang = [
+  { id: 'sticker-port', src: 'shots/stickers-pack', w: 603, h: 1311, tall: true },
+  { id: 'prodoscore', src: 'shots/prodo-home', w: 1200, h: 750 },
+  { id: 'gitread', src: 'shots/gitread-editor', w: 1200, h: 750 },
+  { id: 'riflesim', src: 'shots/rifle-dash', w: 1200, h: 750 },
+];
+const rows = [hang.slice(0, 2), hang.slice(2)];
+---
+
+<section class="part" id="more">
+  <div class="more__head">
+    <h2 class="big">More on the wall</h2>
+    <a class="btn" href="/projects" data-open-projects>
+      See all projects
+    </a>
+  </div>
+  <div class="wall">
+    {rows.map((row, i) => (
+      <div class:list={['wall__row', i === 0 && 'wall__row--mixed']}>
+        {row.map(({ id, src, w, h, tall }) => {
+          const p = project(id);
+          return (
+            <a class:list={['print', tall && 'print--tall']} href={`/projects/${id}`} data-project={id}>
+              <figure>
+                <div>
+                  <img
+                    src={`/${src}.webp`}
+                    width={w}
+                    height={h}
+                    alt={`${p.name}, screen 1`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              </figure>
+              <div>
+                <b>{p.name}</b>
+                {p.line && <p>{p.line}</p>}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    ))}
+  </div>
+</section>

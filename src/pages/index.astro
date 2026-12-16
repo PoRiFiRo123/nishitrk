@@ -1,0 +1,50 @@
+---
+import '../styles/room.css';
+import '../styles/sections.css';
+import '../styles/panel.css';
+import Contact from '../components/Contact.astro';
+import Dock from '../components/Dock.astro';
+import Experience from '../components/Experience.astro';
+import Footer from '../components/Footer.astro';
+import Gallery from '../components/Gallery.astro';
+import Hero from '../components/Hero.astro';
+import ProjectsPanel from '../components/ProjectsPanel.astro';
+import Skills from '../components/Skills.astro';
+import Tour from '../components/Tour.astro';
+import { me } from '../content/me';
+import Page from '../layouts/Page.astro';
+import { homeData } from '../lib/search';
+
+const title = `${me.name}, ${me.role} in ${me.city}`;
+---
+
+<Page title={title} summary={me.summary} path="/" share="home" data={homeData(title)}>
+  <a class="skip" href="#experience" slot="first">
+    Skip to my experience
+  </a>
+  <canvas id="room" aria-hidden="true"></canvas>
+  <svg class="wires" aria-hidden="true"></svg>
+  <div class="wires__tags" aria-hidden="true"></div>
+  <header class="bar">
+    <a href="#top">{me.name}</a>
+    <p>
+      <span>{me.city}</span> <b id="clock"></b>
+    </p>
+  </header>
+  <main>
+    <Hero />
+    <Tour />
+    <div class="sheet">
+      <Gallery />
+      <Experience />
+      <Skills />
+    </div>
+    <Contact />
+    <Footer />
+  </main>
+  <Dock home />
+  <ProjectsPanel closed />
+  <script>
+    import '../scripts/home';
+  </script>
+</Page>

@@ -1,0 +1,34 @@
+---
+import '../../styles/panel.css';
+import Dock from '../../components/Dock.astro';
+import ProjectsPanel from '../../components/ProjectsPanel.astro';
+import { me } from '../../content/me';
+import { projects } from '../../content/projects';
+import Page from '../../layouts/Page.astro';
+import { projectData, projectSummary, projectTitle } from '../../lib/search';
+
+export const getStaticPaths = () =>
+  projects.map((project) => ({ params: { id: project.id }, props: { project } }));
+const { project } = Astro.props;
+const title = projectTitle(project);
+---
+
+<Page
+  title={title}
+  summary={projectSummary(project)}
+  path={`/projects/${project.id}`}
+  panel="one"
+  share={project.id}
+  data={projectData(project, title)}
+>
+  <header class="bar">
+    <a href="/">{me.name}</a>
+  </header>
+  <main>
+    <ProjectsPanel current={project.id} />
+  </main>
+  <Dock current="projects" />
+  <script>
+    import '../../scripts/panel-page';
+  </script>
+</Page>
