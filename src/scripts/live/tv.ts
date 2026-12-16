@@ -5,6 +5,7 @@
 import pictures from '../../content/live.json';
 import { $, $$, buzz, calm, clamp, file, mix } from '../dom';
 import { Pace } from '../room/pace';
+import { addressOf } from '../routes';
 import { picture } from '../webgl';
 import { DEN } from './den';
 import { layOn, type Spot } from './fit';
@@ -121,6 +122,7 @@ export function startTv(stage: HTMLElement) {
       if (said.light?.length) {
         screen = said;
         if (!ready) {
+          clearTimeout(given);
           ready = true;
           stage.setAttribute('data-awake', '');
           if (bright) ask({ look: 'light' });
@@ -138,6 +140,20 @@ export function startTv(stage: HTMLElement) {
     { signal },
   );
   home.src = file('live/tv/home/tv') + (home.dataset.ending ?? '');
+
+  // where frames are blocked, the television shows a picture of its home screen
+  const given = setTimeout(async () => {
+    const still = 'screens/tv-evening.webp';
+    const image = make('telly__home', undefined, 'img') as HTMLImageElement;
+    image.src = file(still);
+    image.alt = '';
+    home.replaceWith(image);
+    screen = { ...screen, light: await lightOf(still) };
+    ready = true;
+    stage.setAttribute('data-awake', '');
+    wake();
+  }, 8000);
+  signal.addEventListener('abort', () => clearTimeout(given));
 
   const make = (className: string, parent?: HTMLElement, tag = 'div') => {
     const e = document.createElement(tag);
@@ -203,7 +219,7 @@ export function startTv(stage: HTMLElement) {
     make('', who, 'b').textContent = app.name;
     const go = make('show__go', who, 'a') as HTMLAnchorElement;
     go.textContent = 'Open project';
-    go.href = `/projects/${app.id}`;
+    go.href = addressOf({ at: 'one', id: app.id });
     go.dataset.project = app.id;
     go.tabIndex = -1;
     const row = make('show__screens', view);
