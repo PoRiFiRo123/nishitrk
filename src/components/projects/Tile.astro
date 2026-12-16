@@ -1,0 +1,62 @@
+---
+/* A project in the overview: its wall, with its own screens on it. */
+import sharp from 'sharp';
+import { isTall, onTile, small, type Project } from '../../content/projects';
+interface Props {
+  project: Project;
+  /** True while the overview isn't on show, so nothing loads for it yet. */
+  later?: boolean;
+}
+const { project: p, later = false } = Astro.props;
+const pictures = await Promise.all(
+  onTile(p).map(async (s) => {
+    const { width, height } = await sharp(`public/${s.src}.webp`).metadata();
+    return { src: `/${small(s)}`, width, height, tall: isTall(s), on: s.on };
+  }),
+);
+const text = p.screens[0].on === 'terminal' ? p.screens[0].text : '';
+const shape = p.live ? 'live' : text ? 'text' : pictures[0].tall ? 'phones' : 'flat';
+---
+
+<a
+  class:list={['tile', `tile--${shape}`]}
+  href={`/projects/${p.id}`}
+  data-project={p.id}
+  style={`--deep:${p.paint[0]};--light:${p.paint[1]}`}
+>
+  {p.live && (
+    <video
+      class="tile__film"
+      muted
+      loop
+      playsinline
+      preload="none"
+      width="720"
+      height="400"
+      poster={later ? undefined : `/live/${p.live}/loop.webp`}
+      data-loop={`live/${p.live}/loop`}
+      style={p.live === 'tv' ? '--look:74%' : undefined}
+      aria-hidden="true"
+      tabindex="-1"
+    />
+  )}
+  {text && <pre class="tile__text" aria-hidden="true">{text.trim().split('\n').slice(0, 14).join('\n')}</pre>}
+  {!p.live &&
+    pictures.map(({ src, width, height, on }) => (
+      <img
+        class={`tile__${on}`}
+        src={src}
+        width={width}
+        height={height}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+      />
+    ))}
+  <span class="tile__name">
+    <img src={`/icons/${p.id}.webp`} width="256" height="256" alt="" loading="lazy" decoding="async" />
+    <b>{p.name}</b>
+  </span>
+  {p.live && <i class="tile__live">Live</i>}
+</a>

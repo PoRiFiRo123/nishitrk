@@ -1,0 +1,76 @@
+---
+/* One project: its name and links, the part you can use if it has one, and all its screens on its wall. */
+import { isTall, projects, type Project } from '../../content/projects';
+import { shapeOf } from '../../lib/shape';
+import Bike from '../live/Bike.astro';
+import Tv from '../live/Tv.astro';
+import Device from './Device.astro';
+interface Props {
+  project: Project;
+  /** h1 on the project's own page, h2 when it opens over the room. */
+  heading: 'h1' | 'h2';
+}
+const { project: p, heading: Heading } = Astro.props;
+const paint = ({ paint: [deep, light] }: Project) => `--deep:${deep};--light:${light}`;
+const next = projects[(projects.indexOf(p) + 1) % projects.length];
+
+// the first row starts at 0, the second where the first ends, and so on
+const rows = await Promise.all(
+  p.rows.map(async (count, r) => {
+    const from = p.rows.slice(0, r).reduce((sum, n) => sum + n, 0);
+    const screens = p.screens.slice(from, from + count);
+    const shapes = await Promise.all(screens.map(shapeOf));
+    return {
+      from,
+      screens,
+      sum: shapes.reduce((sum, { shape }) => sum + shape, 0).toFixed(3),
+      // on a phone two stand side by side, so an odd one out goes first, on its own
+      odd: screens.filter(isTall).length % 2 === 1,
+    };
+  }),
+);
+if (rows.reduce((sum, r) => sum + r.screens.length, 0) !== p.screens.length)
+  throw new Error(`The rows of "${p.id}" in src/content/projects.ts don't add up to its screens`);
+---
+
+<article class:list={['view', p.live && 'view--live']} data-view={p.id} style={paint(p)} tabindex="-1">
+  <header class="view__head">
+    <Heading class="view__name">{p.name}</Heading>
+    {p.line && <p class="view__line">{p.line}</p>}
+    {(p.code || p.site || p.builtOn) && (
+      <p class="view__links">
+        {p.site && (
+          <a class="btn" href={p.site} target="_blank" rel="noopener">
+            Website
+          </a>
+        )}
+        {p.code && (
+          <a class="btn" href={p.code} target="_blank" rel="noopener">
+            Code
+          </a>
+        )}
+        {p.builtOn && (
+          <a class="view__credit" href={p.builtOn.href} target="_blank" rel="noopener">
+            Built on {p.builtOn.name}
+          </a>
+        )}
+      </p>
+    )}
+  </header>
+  {p.live === 'bike' && <Bike />}
+  {p.live === 'tv' && <Tv />}
+  <div class="view__wall">
+    {rows.map(({ from, screens, sum, odd }) => (
+      <ul class:list={['row', odd && 'row--odd']} style={`--n:${screens.length};--sum:${sum}`}>
+        {screens.map((s, i) => (
+          <Device screen={s} alt={`${p.name}, screen ${from + i + 1}`} eager={from + i < 2 && !p.live} />
+        ))}
+      </ul>
+    ))}
+  </div>
+  <a class="next" href={`/projects/${next.id}`} data-project={next.id} style={paint(next)}>
+    <span>Next project</span>
+    <img src={`/icons/${next.id}.webp`} width="256" height="256" alt="" loading="lazy" decoding="async" />
+    <b>{next.name}</b>
+  </a>
+</article>

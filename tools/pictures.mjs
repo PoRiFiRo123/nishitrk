@@ -6,6 +6,7 @@
  *   npm run pictures room     the photos of the room that show while it loads (public/room/photo-*)
  *   npm run pictures stops    the photo of every stop, for browsers that can't draw the live room
  *                             (public/room/still-*)
+ *   npm run pictures loops    the moving tiles of the live projects (public/live/<kind>/loop)
  *
  * Run it after you add a project, change your name or job, or change what the room looks like.
  */
@@ -13,10 +14,11 @@ import { mkdirSync } from 'node:fs';
 import { build, preview } from 'astro';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
+import { loops } from './loops.mjs';
 
 const what = process.argv[2] ?? 'all';
-if (!['all', 'share', 'room', 'stops'].includes(what))
-  throw new Error('Use: npm run pictures [share|room|stops]');
+if (!['all', 'share', 'room', 'stops', 'loops'].includes(what))
+  throw new Error('Use: npm run pictures [share|room|stops|loops]');
 
 await build({ logLevel: 'error' });
 const server = await preview({ logLevel: 'error', server: { port: 4399 } });
@@ -101,24 +103,27 @@ async function shareCards() {
 
   for (const id of ids) {
     const page = await browser.newPage(size);
-    await page.goto(`${address}/projects/${id}`);
+    await page.goto(`${address}/projects/${id}?live`);
     await page.addStyleTag({
       content: `html { scrollbar-gutter: auto !important }
-        .apps, .panel__close, .panel__arrows, .dock, .bar, .panel__shade, .view__links, .view__line { display: none !important }
-        .panel__box { inset: 0 !important; max-width: none !important; border-radius: 0 !important;
-          grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important }
-        .view__head { display: flex !important; align-items: baseline !important; gap: 24px !important;
-          padding: 40px 60px 0 !important; min-height: 0 !important }
-        .view__name { font-size: 80px !important }
+        .apps, .all, .panel__close, .dock, .bar, .panel__shade, .view__links, .view__line, .stage__controls { display: none !important }
+        .panel__box, .panel__view { inset: 0 !important; max-width: none !important; border-radius: 0 !important }
+        .view__head { align-items: baseline !important; gap: 24px !important; min-height: 0 !important;
+          padding: 34px 60px 26px !important }
+        .view__name { margin: 0 !important; font-size: 76px !important }
         .view__head::after { content: 'by ${owner}'; font-size: 34px; font-weight: 600 }
-        .screens { padding: 0 60px !important; justify-content: start !important }`,
+        .view__wall { padding: 0 60px !important }
+        .row { max-width: none !important }
+        .view > .stage { height: 100cqh !important }`,
     });
     await page.evaluate(async () => {
       await document.fonts.ready;
-      const pictures = [...document.querySelectorAll('.view img')];
+      const pictures = [...document.querySelectorAll('.view__wall img')].slice(0, 5);
       await Promise.all(pictures.map((i) => ((i.loading = 'eager'), i.decode().catch(() => {}))));
     });
-    await page.waitForTimeout(500);
+    if (await page.$('.stage'))
+      await page.waitForSelector('.stage[data-drawn][data-awake]', { timeout: 120_000 });
+    await page.waitForTimeout(2600);
     await save(page, id);
   }
 }
@@ -268,6 +273,7 @@ async function stopPhotos() {
 if (what === 'all' || what === 'share') await shareCards();
 if (what === 'all' || what === 'room') await roomPhotos();
 if (what === 'all' || what === 'stops') await stopPhotos();
+if (what === 'all' || what === 'loops') await loops(browser, address);
 await browser.close();
 await server.stop();
 process.exit(0);

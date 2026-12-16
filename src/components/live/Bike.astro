@@ -1,0 +1,249 @@
+---
+/*
+ * RTX Buttons, live: the bike's three media keys drive the phone on the bars by the app's own rules.
+ * The rules are in scripts/live/bike.ts, the phone's screens in scripts/live/dash.ts.
+ */
+const apps = [
+  {
+    id: 'maps',
+    name: 'Maps',
+    paint: ['#1fae86', '#0c6a5a'],
+    d: 'M20.5 3.5 13.600 20.800 11 13l-7.800-2.600z',
+  },
+  {
+    id: 'music',
+    name: 'Music',
+    paint: ['#f2567a', '#a81e57'],
+    d: 'M9 17.800V5.200l10.500-2.200v12.600a3 2.500 0 1 1-2-2.300V7.700L11 9v8.800a3 2.500 0 1 1-2-2.300z',
+  },
+  {
+    id: 'phone',
+    name: 'Phone',
+    paint: ['#4cc45c', '#1c7d3d'],
+    d: 'M7 3 10 7.600 8 10c1.200 2.600 3.400 4.800 6 6l2.400-2 4.600 3-1.400 3.600c-.4.6-1 .8-1.600.7C10.200 20 4 13.800 2.700 6c-.1-.600.1-1.200.7-1.600z',
+  },
+  {
+    id: 'messages',
+    name: 'Messages',
+    paint: ['#4e93ff', '#2347b8'],
+    d: 'M4 4h16a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 20 17h-8.500L7 21v-4H4a1.500 1.500 0 0 1-1.500-1.500v-10A1.500 1.500 0 0 1 4 4z',
+  },
+  {
+    id: 'weather',
+    name: 'Weather',
+    paint: ['#6a7bf0', '#3a2f8f'],
+    d: 'M14.500 3.200a8.600 8.600 0 1 0 6.600 12.300A7.400 7.400 0 0 1 14.500 3.200z',
+  },
+  { id: 'motoplay', name: 'MotoPlay', paint: ['#1c3a44', '#0d1f27'], d: '' },
+];
+const contacts = [
+  ['Home', '#f0a13a'],
+  ['Asha', '#e8607a'],
+  ['Dev', '#5a8df5'],
+  ['Garage', '#42a886'],
+];
+const threads = [
+  ['Asha', 'Reached?', '#e8607a'],
+  ['Dev', 'Ride on Sunday?', '#5a8df5'],
+  ['Garage', 'Your bike is ready', '#42a886'],
+];
+const hours = ['8', '9', '10', '11', '12'];
+const keys = [
+  { id: 'prev', name: 'Previous', d: 'M6 5.500v13M19 5.500 9.500 12l9.500 6.500z' },
+  { id: 'play', name: 'Play or pause', d: 'M4 5.500 13 12l-9 6.500zM16.500 5.500v13M21 5.500v13' },
+  { id: 'next', name: 'Next', d: 'M18 5.500v13M5 5.500l9.500 6.500L5 18.500z' },
+];
+---
+
+<section class="stage stage--bike" data-stage="bike" aria-label="RTX Buttons, live">
+  <div class="stage__still" aria-hidden="true"></div>
+  <canvas class="stage__canvas" aria-hidden="true"></canvas>
+
+  <div class="dash" aria-hidden="true">
+    <div class="dash__in" data-view="home">
+      <div class="dash__view dash__home" data-is="home">
+        <div class="dash__ride">
+          <b data-clock></b>
+          <p>
+            <strong data-speed>0</strong> km/h
+          </p>
+          <span class="dash__mini">
+            <i></i>
+            <i></i>
+            <i></i> <em data-track></em>
+          </span>
+        </div>
+        <div class="dash__apps">
+          {apps.map((a) => (
+            <span class="dash__app" data-f={a.id} style={`--a:${a.paint[0]};--b:${a.paint[1]}`}>
+              {a.d ? (
+                <svg viewBox="0 0 24 24">
+                  <path d={a.d} />
+                </svg>
+              ) : (
+                <img src="/icons/motoplay.webp" width="256" height="256" alt="" />
+              )}
+              {a.name}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div class="dash__view dash__maps" data-is="maps">
+        <canvas></canvas>
+        <svg class="dash__me" viewBox="0 0 24 24">
+          <path d="M12 2.500 20 21l-8-4.500L4 21z" />
+        </svg>
+        <div class="dash__turn">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 20.500V12a4 4 0 0 1 4-4h8M14.500 3.500 19 8l-4.500 4.500" />
+          </svg>
+          <p>
+            <b data-in></b> <span data-street></span>
+          </p>
+        </div>
+        <div class="dash__side">
+          <span data-f="nearer">+</span>
+          <span data-f="farther">−</span>
+          <span data-f="end">End</span>
+        </div>
+      </div>
+
+      <div class="dash__view dash__music" data-is="music">
+        <div class="dash__art">
+          <i></i>
+        </div>
+        <div class="dash__song">
+          <b data-title></b>
+          <span data-by></span>
+          <i class="dash__bar">
+            <i data-progress></i>
+          </i>
+          <div class="dash__controls">
+            <span data-f="back">
+              <svg viewBox="0 0 24 24">
+                <path d="M6 5v14h2.500V5zM20 5 9.500 12 20 19z" />
+              </svg>
+            </span>
+            <span data-f="toggle">
+              <svg viewBox="0 0 24 24">
+                <path class="is-paused" d="M7 4.500 20 12 7 19.500z" />
+                <path class="is-playing" d="M6.500 5H10v14H6.500zM14 5h3.500v14H14z" />
+              </svg>
+            </span>
+            <span data-f="on">
+              <svg viewBox="0 0 24 24">
+                <path d="M15.500 5v14H18V5zM4 5l10.500 7L4 19z" />
+              </svg>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash__view dash__phone" data-is="phone">
+        {contacts.map(([name, colour]) => (
+          <span data-f="call" data-name={name}>
+            <i style={`background:${colour}`}>{name[0]}</i>
+            {name}
+          </span>
+        ))}
+      </div>
+      <div class="dash__view dash__call" data-is="call">
+        <i data-initial></i>
+        <b data-name></b>
+        <span data-time></span>
+        <svg viewBox="0 0 24 24">
+          <path d="M3 14.500c5-4.600 13-4.600 18 0l-2.600 3.200-4-2v-2.600a10 10 0 0 0-4.800 0v2.600l-4 2z" />
+        </svg>
+      </div>
+
+      <div class="dash__view dash__threads" data-is="messages">
+        {threads.map(([name, text, colour]) => (
+          <span data-f="read" data-name={name} data-text={text}>
+            <i style={`background:${colour}`}>{name[0]}</i>
+            <b>{name}</b>
+            {text}
+          </span>
+        ))}
+      </div>
+      <div class="dash__view dash__reading" data-is="reading">
+        <b data-name></b>
+        <p data-text></p>
+        <span>
+          {Array.from({ length: 22 }, (_, i) => (
+            <i style={`--i:${i}`} />
+          ))}
+        </span>
+      </div>
+
+      <div class="dash__view dash__weather" data-is="weather">
+        <p>
+          <b>21°</b> Clear
+        </p>
+        <ul>
+          {hours.map((h, i) => (
+            <li>
+              {h} pm{' '}
+              <svg viewBox="0 0 24 24">
+                <path d={apps[4].d} />
+              </svg>{' '}
+              <b>{21 - Math.round(i * 0.8)}°</b>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="dash__view dash__own" data-is="motoplay">
+        <div>
+          <img src="/shots/moto-connected.webp" width="1080" height="607" alt="" loading="lazy" />
+          <span data-f="return" style="left:3.3%;top:60%;width:24.7%;height:11.7%"></span>
+          <span data-f="disconnect" style="left:29.2%;top:61.4%;width:17.1%;height:9.1%"></span>
+        </div>
+      </div>
+      <div class="dash__view dash__own" data-is="ready">
+        <div>
+          <img src="/shots/moto-ready.webp" width="1080" height="607" alt="" loading="lazy" />
+          <span data-f="connect" style="left:3.3%;top:61%;width:17.3%;height:11.7%"></span>
+        </div>
+      </div>
+
+      <i class="dash__focus"></i>
+      <i class="dash__glass"></i>
+    </div>
+  </div>
+
+  {keys.map((k) => (
+    <button type="button" class="key" data-key={k.id} aria-label={k.name}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={k.d} />
+      </svg>
+      <i aria-hidden="true"></i>
+    </button>
+  ))}
+  <i class="led" aria-hidden="true"></i>
+  <ol class="presses" aria-hidden="true">
+    {['Select', 'Back', 'Home', 'Stop'].map((name, i) => (
+      <li>
+        <span>
+          {Array.from({ length: i + 1 }, () => (
+            <i />
+          ))}
+        </span>
+        {name}
+      </li>
+    ))}
+  </ol>
+
+  <div class="stage__controls">
+    <div class="either" role="group" aria-label="The keys control">
+      <button type="button" data-keys="screen" aria-pressed="true">
+        Screen
+      </button>
+      <button type="button" data-keys="music" aria-pressed="false">
+        Music
+      </button>
+      <i aria-hidden="true"></i>
+    </div>
+  </div>
+  <p class="unseen" role="status" data-says></p>
+</section>

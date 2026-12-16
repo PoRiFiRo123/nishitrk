@@ -1,0 +1,38 @@
+---
+/* One screen in the frame of its device. Pictures open in the viewer. */
+import { isTall, type Screen } from '../../content/projects';
+import { shapeOf } from '../../lib/shape';
+interface Props {
+  screen: Screen;
+  alt: string;
+  eager?: boolean;
+}
+const { screen, alt, eager = false } = Astro.props;
+// the real size of the file, so the page never jumps while it loads
+const { width, height, ratio, shape } = await shapeOf(screen);
+---
+
+<li
+  class={isTall(screen) ? 'tall' : 'flat'}
+  style={`--ratio:${ratio.toFixed(4)};--shape:${shape.toFixed(4)}`}
+>
+  {screen.on === 'terminal' ? (
+    <div class="device device--terminal">
+      <pre role="img" aria-label={alt}>{screen.text.trim().split('\n').map((line) => (
+        <span class:list={[line.startsWith('$ ') && 'typed']}>{line}</span>
+      ))}</pre>
+    </div>
+  ) : (
+    <button type="button" class:list={['device', `device--${screen.on}`]} data-view-screen>
+      <img
+        src={`/${screen.src}.webp`}
+        width={width}
+        height={height}
+        alt={alt}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        draggable="false"
+      />
+    </button>
+  )}
+</li>

@@ -82,7 +82,7 @@ framePhoto();addEventListener('resize',framePhoto);})()`;
     <slot name="first" />
     <i id="probe" aria-hidden="true"></i>
     <div class="photo" data-base="/" aria-hidden="true">
-      <img alt="" decoding="async" fetchpriority="high" />
+      <img alt="" decoding="async" fetchpriority={panel ? 'low' : 'high'} />
     </div>
     <slot />
     <script is:inline set:html={photo} />

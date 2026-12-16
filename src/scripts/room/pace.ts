@@ -9,6 +9,8 @@ export class Pace {
   private moving = this.sharp;
   private times: number[] = [];
   private struggling = 0;
+  /** A phone saving power draws 30 frames a second whatever the resolution. */
+  private halved = 0;
 
   /** Pixels per CSS pixel to draw with. */
   density = (inMotion: boolean) => (inMotion ? this.moving : this.sharp);
@@ -21,7 +23,13 @@ export class Pace {
     const typical = this.times.sort((a, b) => a - b)[7];
     this.times = [];
     const floor = Math.min(1, this.sharp);
-    if (typical > 21 && this.moving > floor) {
+    if (this.halved > 2) return;
+    this.halved = Math.abs(typical - 33.4) < 2.4 ? this.halved + 1 : 0;
+    if (this.halved > 2) {
+      // fewer pixels didn't help twice, so they are not what takes the time
+      this.moving = this.sharp;
+      mark('data-pace', null);
+    } else if (typical > 21 && this.moving > floor) {
       this.moving = Math.max(floor, this.moving - (typical > 34 ? 0.5 : 0.25));
       if (this.moving <= 1.25) mark('data-pace', 'easy');
     }

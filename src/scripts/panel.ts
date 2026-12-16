@@ -1,29 +1,34 @@
 /*
- * The projects panel. The same code runs it over the room and on its own pages: pick a project
- * and it shows up, no page load in between.
+ * The projects panel. The same code runs it over the room and on its own pages: an overview of all
+ * projects, and a page for each one. A tile grows into its project and the project shrinks back
+ * into its tile, with no page load in between.
  */
 import { $, $$, calm, clamp, file, root } from './dom';
+import { dress, Live, prepareLive } from './live';
 import { addressOf, currentRoute, type Route } from './routes';
+import { startViewer } from './viewer';
 
 const panel = $('.panel');
 const box = $('.panel__box');
 const stage = $('.panel__view');
+const all = $('.all');
+const tiles = $$<HTMLAnchorElement>('.tile', all);
 const apps = $('.apps');
 const rail = $('ul', apps);
 const links = $$<HTMLAnchorElement>('[data-project]', apps);
-const arrows = $$<HTMLButtonElement>('.panel__arrows button');
+const films = $$<HTMLVideoElement>('[data-loop]', all);
 const ids = links.map((a) => a.dataset.project!);
 const nameOf = (id: string) => links[ids.indexOf(id)].textContent!.trim();
+const tileOf = (id: string) => tiles[ids.indexOf(id)];
 
 /** True on /projects and /projects/<name>, where the panel is the page. */
 const ownPage = panel.hasAttribute('data-own-page');
-/** Tall screens show the list as a sheet of icons, then as a strip under the project. */
+/** Tall screens list the projects on a strip under your thumb, wide ones down the side. */
 const tall = matchMedia('(max-aspect-ratio: 9/10), (max-width: 760px)');
 
 const OUT = 'cubic-bezier(.23,1,.32,1)';
-const views = new Map<string, HTMLElement>();
+const GROW = 'cubic-bezier(.32,.72,0,1)';
 let route: Route = { at: 'closed' };
-let shown = '';
 /** How many steps back in the history lead to the room. */
 let steps = 0;
 let opener: HTMLElement | null = null;
@@ -37,72 +42,44 @@ const owner = $<HTMLMetaElement>('meta[name=author]').content;
 type Hooks = { opened?: () => void; closed?: () => void };
 let hooks: Hooks = {};
 
+/* ---------- one project's page ---------- */
+
+/** Every page as it was built. What is on show is a copy, so a live part always starts afresh. */
+const pages = new Map<string, HTMLElement>();
+for (const t of $$<HTMLTemplateElement>('template[data-template]', panel))
+  pages.set(t.dataset.template!, t.content.firstElementChild as HTMLElement);
 const first = $('.view', stage);
-if (first) {
-  shown = first.dataset.view!;
-  views.set(shown, first);
+if (first) pages.set(first.dataset.view!, first.cloneNode(true) as HTMLElement);
+
+let view: HTMLElement | null = first;
+let live: Live | undefined;
+let waking: ReturnType<typeof setTimeout> | undefined;
+
+/** Starts what is live on the page, once it has arrived. */
+function wake(after: number) {
+  clearTimeout(waking);
+  const part = view && $('.stage', view);
+  if (part) waking = setTimeout(() => (live = new Live(part)), after);
+}
+function sleep() {
+  clearTimeout(waking);
+  live?.stop();
+  live = undefined;
 }
 
-/* ---------- one project's view ---------- */
-
-const viewOf = (id: string) => {
-  let view = views.get(id);
-  if (!view) {
-    const template = $<HTMLTemplateElement>(`template[data-template="${id}"]`, panel);
-    view = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-    views.set(id, view);
-  }
-  return view;
-};
-
-function present(id: string, animate: boolean) {
-  if (id === shown && stage.firstElementChild) return;
-  const forward = ids.indexOf(id) >= ids.indexOf(shown);
-  const old = $$('.view', stage);
-  const view = viewOf(id);
-  shown = id;
+/** Puts a project's page on show. Returns the page it takes over from. */
+function present(id: string) {
+  const old = view;
+  if (old?.dataset.view === id) return null;
+  sleep();
+  view = pages.get(id)!.cloneNode(true) as HTMLElement;
+  if ($('.stage', view)) dress();
   stage.append(view);
-  const strip = $('.screens', view);
-  strip.scrollLeft = 0;
-  watch(strip);
-  const clear = () => old.forEach((o) => o !== view && o.remove());
-  view.getAnimations({ subtree: true }).forEach((a) => a.cancel());
-  if (!animate || calm.matches || !old.length) return clear();
-  old.forEach((o) => (o.inert = true));
-  view.inert = false;
-  view
-    .animate([{ opacity: 0 }, { opacity: 1 }], { duration: 190, easing: 'ease-out' })
-    .finished.then(clear, () => {});
-  strip.animate([{ transform: `translateX(${forward ? 34 : -34}px)` }, { transform: 'none' }], {
-    duration: 360,
-    easing: OUT,
-  });
+  if (old) old.inert = true;
+  return old;
 }
 
-/* ---------- arrows along the screens ---------- */
-
-let strip: HTMLElement | null = null;
-const refreshArrows = () => {
-  if (!strip) return;
-  const end = strip.scrollWidth - strip.clientWidth;
-  arrows[0].disabled = strip.scrollLeft < 8;
-  arrows[1].disabled = strip.scrollLeft > end - 8;
-};
-function watch(next: HTMLElement) {
-  strip?.removeEventListener('scroll', refreshArrows);
-  strip = next;
-  strip.addEventListener('scroll', refreshArrows, { passive: true });
-  requestAnimationFrame(refreshArrows);
-}
-for (const b of arrows)
-  b.addEventListener('click', () =>
-    strip?.scrollBy({
-      left: Number(b.dataset.by) * strip.clientWidth * 0.72,
-      behavior: calm.matches ? 'instant' : 'smooth',
-    }),
-  );
-
-/* ---------- the list ---------- */
+/* ---------- the list, beside the project or under it ---------- */
 
 function pick(id: string, smooth = true) {
   for (const a of links) {
@@ -115,14 +92,13 @@ function pick(id: string, smooth = true) {
   const pill = $('.apps__on');
   const to = a.getBoundingClientRect();
   const from = apps.getBoundingClientRect();
-  pill.style.width = `${a.offsetWidth}px`;
   pill.style.height = `${a.offsetHeight}px`;
-  pill.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top + apps.scrollTop}px)`;
-  apps.setAttribute('data-ready', '');
+  pill.style.transform = `translateY(${to.top - from.top + apps.scrollTop}px)`;
+  requestAnimationFrame(() => apps.toggleAttribute('data-ready', true));
   a.scrollIntoView({ block: 'nearest' });
 }
 
-/* ---------- the strip of icons on tall screens: its middle is the project on show ---------- */
+/* ---------- the strip on tall screens: its middle is the project on show ---------- */
 
 /** Set while the strip moves by itself, so it doesn't pick what it passes. */
 let heading = '';
@@ -138,9 +114,9 @@ const middleOf = (i: number) => {
 function swell() {
   if (!onStrip()) return;
   const step = links[0].parentElement!.offsetWidth;
-  const first = middleOf(0);
+  const start = middleOf(0);
   links.forEach((a, i) => {
-    const d = (first + i * step - rail.scrollLeft) / step;
+    const d = (start + i * step - rail.scrollLeft) / step;
     $('img', a).style.setProperty('--near', (1 + 0.3 * Math.exp(-d * d * 1.1)).toFixed(3));
   });
 }
@@ -183,9 +159,34 @@ function leafThrough() {
   rail.addEventListener('dragstart', (e) => e.preventDefault());
 }
 
-/* ---------- opening, switching, closing ---------- */
+/* ---------- the overview ---------- */
 
-const onWide = (r: Route): Route => (r.at === 'all' && !tall.matches ? { at: 'one', id: ids[0] } : r);
+/** Plays the moving tiles while they can be seen. They come after everything else on the page. */
+function roll(play: boolean) {
+  for (const f of films) f.poster ||= file(`${f.dataset.loop}.webp`);
+  if (play && document.readyState !== 'complete')
+    return addEventListener('load', () => setTimeout(() => roll(route.at === 'all'), 700), { once: true });
+  for (const f of films) {
+    if (!play || calm.matches) f.pause();
+    else {
+      f.src ||= file(`${f.dataset.loop}.mp4`);
+      f.play().catch(() => {}); // a phone saving power keeps the picture
+    }
+  }
+}
+
+/** A tile's place, as a clip on the area a project's page covers. */
+function clipTo(tile: HTMLElement) {
+  tile.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  const t = tile.getBoundingClientRect();
+  const s = stage.getBoundingClientRect();
+  const edges = [t.top - s.top, s.right - t.right, s.bottom - t.bottom, t.left - s.left];
+  const inset = edges.map((v) => `${v.toFixed(1)}px`).join(' ');
+  return `inset(${inset} round ${getComputedStyle(tile).borderTopLeftRadius})`;
+}
+const open = 'inset(0px 0px 0px 0px round 0px)';
+
+/* ---------- opening, switching, closing ---------- */
 
 function title() {
   document.title =
@@ -196,89 +197,143 @@ function title() {
         : roomTitle;
 }
 
+/** Which movement is still running; a newer one takes over from it. */
+let turn = 0;
+
 function apply(next: Route, animate = true, retitle = true) {
   const was = route;
-  route = onWide(next);
-  if (route.at === 'closed') return shut(animate);
+  if (next.at === 'one' && !ids.includes(next.id)) next = { at: 'all' };
+  route = next;
+  if (next.at === 'closed') return shut(animate);
 
+  const mine = ++turn;
+  const moves = animate && !calm.matches;
   const opening = was.at === 'closed';
-  const id = route.at === 'one' ? route.id : '';
-  if (id && !ids.includes(id)) return apply({ at: 'all' }, animate);
-  const from = was.at === 'all' && id ? $('img', links[ids.indexOf(id)]).getBoundingClientRect() : null;
-
-  const change = () => {
-    panel.hidden = false;
-    panel.dataset.panel = route.at;
-    root.dataset.panelState = route.at;
-    root.toggleAttribute('data-panel-open', true);
-  };
-  change();
-
-  if (id) {
-    present(id, animate && was.at === 'one');
-    pick(id, was.at === 'one');
-  } else for (const a of links) a.removeAttribute('aria-current');
-  panel.setAttribute('data-live', '');
+  panel.hidden = false;
+  root.dataset.panelState = next.at;
+  root.toggleAttribute('data-panel-open', true);
+  // caught halfway, it goes on from there
+  const halfway = getComputedStyle(stage).clipPath;
+  stage.getAnimations().forEach((a) => a.cancel());
+  panel.removeAttribute('data-growing');
   if (retitle) title();
+
+  if (next.at === 'one') {
+    panel.dataset.panel = 'one';
+    const old = present(next.id);
+    pick(next.id, was.at === 'one');
+    const clear = () => $$('.view', stage).forEach((v) => v !== view && v.remove());
+    if (was.at === 'all' && moves) {
+      // the tile grows into the page
+      panel.setAttribute('data-growing', '');
+      clear();
+      stage
+        .animate(
+          [
+            { clipPath: halfway === 'none' ? clipTo(tileOf(next.id)) : halfway, opacity: 0.2 },
+            { opacity: 1, offset: 0.26 },
+            { clipPath: open, opacity: 1 },
+          ],
+          { duration: 460, easing: GROW },
+        )
+        .finished.then(
+          () => mine === turn && panel.removeAttribute('data-growing'),
+          () => {},
+        );
+      apps.animate([{ transform: tall.matches ? 'translateY(96px)' : 'translateX(-40px)', opacity: 0 }, {}], {
+        duration: 380,
+        delay: 80,
+        easing: OUT,
+        fill: 'backwards',
+      });
+    } else if (old && moves && !opening) {
+      const forward = ids.indexOf(next.id) >= ids.indexOf(old.dataset.view!);
+      view!
+        .animate([{ opacity: 0 }, { opacity: 1 }], { duration: 190, easing: 'ease-out' })
+        .finished.then(clear, clear);
+      const side = tall.matches;
+      for (const part of view!.children)
+        if (!part.classList.contains('stage'))
+          part.animate(
+            [{ transform: `translate${side ? 'X' : 'Y'}(${forward ? 34 : -34}px)` }, { transform: 'none' }],
+            { duration: 360, easing: OUT },
+          );
+    } else clear();
+    roll(false);
+    // on the strip you may only be passing by
+    wake(opening || was.at === 'all' ? 420 : 260);
+  } else {
+    roll(true);
+    for (const a of links) a.removeAttribute('aria-current');
+    sleep();
+    if (was.at === 'one' && moves && view) {
+      // and the page shrinks back into its tile
+      const leaving = view;
+      panel.setAttribute('data-growing', '');
+      stage
+        .animate(
+          [
+            { clipPath: halfway === 'none' ? open : halfway, opacity: 1 },
+            { opacity: 1, offset: 0.6 },
+            { clipPath: clipTo(tileOf(was.id)), opacity: 0 },
+          ],
+          { duration: 380, easing: GROW },
+        )
+        .finished.then(
+          () => {
+            if (mine !== turn) return;
+            panel.dataset.panel = 'all';
+            panel.removeAttribute('data-growing');
+            leaving.remove();
+            if (view === leaving) view = null;
+          },
+          () => {},
+        );
+      apps.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.then(
+        (a) => setTimeout(() => a.cancel(), 260),
+        () => {},
+      );
+    } else {
+      panel.dataset.panel = 'all';
+      panel.removeAttribute('data-growing');
+      view?.remove();
+      view = null;
+    }
+  }
 
   if (opening) {
     hooks.opened?.();
-    preload();
-    if (animate && !calm.matches) {
-      const rise = tall.matches && route.at === 'all' ? 'translateY(44px)' : 'translateY(18px) scale(.985)';
+    if (moves) {
       box.animate(
         [
-          { transform: rise, opacity: 0 },
+          { transform: tall.matches ? 'translateY(44px)' : 'translateY(18px) scale(.985)', opacity: 0 },
           { transform: 'none', opacity: 1 },
         ],
         { duration: 280, easing: OUT },
       );
       $('.panel__shade').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
     }
-    // with a mouse or a finger the window itself takes the focus, so no ring jumps in
-    (byKeys ? (id ? links[ids.indexOf(id)] : links[0]) : box).focus({ preventScroll: true });
-  } else if (from && animate && !calm.matches) {
-    // the picked project grows out of its icon
-    const inset = `${from.top}px ${innerWidth - from.right}px ${innerHeight - from.bottom}px ${from.left}px`;
-    stage.animate(
-      [
-        { clipPath: `inset(${inset} round ${from.width * 0.23}px)` },
-        { clipPath: 'inset(0 0 0 0 round 0px)' },
-      ],
-      { duration: 400, easing: OUT },
-    );
-    apps.animate(
-      [
-        { transform: 'translateY(96px)', opacity: 0 },
-        { transform: 'none', opacity: 1 },
-      ],
-      {
-        duration: 380,
-        delay: 70,
-        easing: OUT,
-        fill: 'backwards',
-      },
-    );
-  } else if (was.at === 'one' && route.at === 'all' && animate && tall.matches && !calm.matches) {
-    box.animate(
-      [
-        { transform: 'translateY(44px)', opacity: 0 },
-        { transform: 'none', opacity: 1 },
-      ],
-      {
-        duration: 280,
-        easing: OUT,
-      },
-    );
+    const later = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 900));
+    later(() => prepareLive());
   }
+  // the keyboard works on what is on show; no ring jumps in for a mouse or a finger
+  const focus = next.at === 'one' ? view! : byKeys ? tileOf(was.at === 'one' ? was.id : ids[0]) : box;
+  if (opening || was.at !== next.at || !apps.contains(document.activeElement))
+    focus.focus({ preventScroll: true });
 }
 
 function shut(animate: boolean) {
+  turn++;
   const done = () => {
     if (route.at !== 'closed') return;
     panel.hidden = true;
     panel.dataset.panel = 'closed';
+    panel.removeAttribute('data-growing');
+    view?.remove();
+    view = null;
   };
+  sleep();
+  roll(false);
   delete root.dataset.panelState;
   root.removeAttribute('data-panel-open');
   title();
@@ -310,14 +365,13 @@ function setAddress(how: 'push' | 'replace', to: Route) {
   }
 }
 
-/** Opens the list, or one project. */
+/** Opens the overview, or one project. */
 export function openPanel(next: Route, by?: HTMLElement) {
   const was = route.at;
   opener = was === 'closed' ? (by ?? null) : opener;
-  const target = onWide(next);
-  apply(target);
-  // switching between projects doesn't pile up history: Back always leads out of the panel
-  setAddress(was === 'one' && target.at === 'one' ? 'replace' : 'push', target);
+  apply(next);
+  // switching between projects doesn't pile up history: Back always leads out of them
+  setAddress(was === 'one' && next.at === 'one' ? 'replace' : 'push', next);
 }
 
 /** Resolves once the address has changed back, so the page can be scrolled after it. */
@@ -337,25 +391,84 @@ export function closePanel(): Promise<void> {
   });
 }
 
-/** Gets the first screens ready once things are quiet, so every project opens at once. */
-let loaded = false;
-function preload() {
-  if (loaded) return;
-  loaded = true;
-  const later = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 600));
-  later(() => {
-    for (const id of ids) {
-      if (id === shown) continue;
-      const [image] = $$<HTMLImageElement>('img', viewOf(id));
-      if (image) new Image().src = image.getAttribute('src')!;
-    }
-  });
+/* ---------- keys ---------- */
+
+/** The tile next to one, wherever the rows put it. */
+function beside(tile: HTMLElement, [x, y]: [number, number]) {
+  const from = tile.getBoundingClientRect();
+  const centre = (r: DOMRect) => [r.left + r.width / 2, r.top + r.height / 2];
+  const [cx, cy] = centre(from);
+  let best: HTMLElement | null = null;
+  let least = Infinity;
+  for (const t of tiles) {
+    const [tx, ty] = centre(t.getBoundingClientRect());
+    const along = (tx - cx) * x + (ty - cy) * y;
+    const aside = Math.abs((tx - cx) * y) + Math.abs((ty - cy) * x);
+    // left and right stay in the row
+    if (t === tile || along < 8 || (x && aside > from.height / 2)) continue;
+    const far = along + aside * 2.2;
+    if (far < least) [best, least] = [t, far];
+  }
+  return best;
+}
+
+const ways: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+function onKey(e: KeyboardEvent) {
+  if (route.at === 'closed' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') return ownPage ? location.assign(file('')) : closePanel();
+  const on = document.activeElement as HTMLElement;
+  const way = ways[e.key];
+
+  if (route.at === 'all') {
+    if (!way) return;
+    const to = tiles.includes(on as HTMLAnchorElement) ? beside(on, way) : tiles[0];
+    e.preventDefault();
+    to?.focus();
+    return to?.scrollIntoView({ block: 'nearest' });
+  }
+
+  // down the list
+  const i = links.indexOf(on as HTMLAnchorElement);
+  if (i >= 0) {
+    const to =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? ids.length - 1
+          : way
+            ? clamp(i + way[0] + way[1], 0, ids.length - 1)
+            : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    links[to].focus();
+    if (to !== i) openPanel({ at: 'one', id: ids[to] });
+    return;
+  }
+  // a button or link keeps its own keys
+  if (on !== view && on !== box && on !== document.body && !way) return;
+  // the live part, while it fills the window
+  if (live && view!.scrollTop < live.stage.offsetHeight * 0.4) {
+    if (live.key(e)) e.preventDefault();
+    return;
+  }
+  if (way?.[0]) {
+    e.preventDefault();
+    openPanel({ at: 'one', id: ids[(ids.indexOf(route.id) + way[0] + ids.length) % ids.length] });
+  }
 }
 
 /* ---------- start ---------- */
 
 export function startPanel(h: Hooks = {}) {
   hooks = h;
+  const viewer = startViewer(panel);
+
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = (e.target as Element).closest?.<HTMLElement>(
@@ -367,54 +480,26 @@ export function startPanel(h: Hooks = {}) {
       if (route.at === 'one' && route.id === link.dataset.project) return;
       openPanel({ at: 'one', id: link.dataset.project }, link);
     } else if (link.hasAttribute('data-open-projects')) {
-      if (ownPage && route.at === 'one' && !tall.matches) return e.preventDefault();
       e.preventDefault();
-      if (route.at === 'closed' || (tall.matches && route.at === 'one')) openPanel({ at: 'all' }, link);
+      if (route.at !== 'all') openPanel({ at: 'all' }, link);
       else if (!ownPage) closePanel();
     } else if (!ownPage) {
       e.preventDefault();
       closePanel();
     }
   });
-
-  document.addEventListener('keydown', (e) => {
-    if (route.at === 'closed') return;
-    if (e.key === 'Escape') return ownPage ? location.assign(file('')) : closePanel();
-    const on = document.activeElement;
-    let i = links.indexOf(on as HTMLAnchorElement);
-    // nothing in particular has the focus: start from the project on show
-    if (i < 0 && on !== box && on !== document.body) return;
-    if (i < 0 && route.at === 'one') i = ids.indexOf(route.id);
-    // up and down go a row at a time, wherever the icons stand in a grid
-    const { offsetTop } = links[0];
-    const row = links.filter((a) => a.offsetTop === offsetTop).length;
-    const across = row < links.length ? row : 1;
-    const by = { ArrowDown: across, ArrowUp: -across, ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    const to =
-      e.key === 'Home'
-        ? 0
-        : e.key === 'End'
-          ? ids.length - 1
-          : by
-            ? i < 0
-              ? 0
-              : clamp(i + by, 0, ids.length - 1)
-            : -1;
-    if (to < 0) return;
-    e.preventDefault();
-    links[to].focus();
-    if (route.at === 'one' && to !== i) openPanel({ at: 'one', id: ids[to] });
-  });
+  document.addEventListener('keydown', (e) => !viewer.open && !e.defaultPrevented && onKey(e));
 
   // keeps Tab inside the panel while it covers the room
   if (!ownPage)
     box.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
-      const stops = $$<HTMLElement>('a[href], button:not(:disabled), [tabindex="0"]', box).filter(
-        (s) => s.offsetParent && s.tabIndex >= 0,
+      const stops = $$<HTMLElement>('a[href], button:not(:disabled)', box).filter(
+        (s) => s.tabIndex >= 0 && s.offsetParent && getComputedStyle(s).visibility !== 'hidden',
       );
       const on = document.activeElement;
-      if (on !== (e.shiftKey ? stops[0] : stops[stops.length - 1]) && !(e.shiftKey && on === box)) return;
+      const start = on === box || on === view;
+      if (on !== (e.shiftKey ? stops[0] : stops[stops.length - 1]) && !(e.shiftKey && start)) return;
       e.preventDefault();
       (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
     });
@@ -426,19 +511,13 @@ export function startPanel(h: Hooks = {}) {
     if (next.at !== route.at || (next.at === 'one' && route.at === 'one' && next.id !== route.id))
       apply(next);
   });
-  const reshape = () => {
-    if (route.at === 'closed') return;
-    if (route.at === 'all' && !tall.matches) apply({ at: 'one', id: ids[0] }, false);
-    if (route.at === 'one') pick(route.id, false);
-    refreshArrows();
-  };
+  const reshape = () => route.at === 'one' && pick(route.id, false);
   addEventListener('resize', reshape);
   document.fonts.ready.then(reshape);
   leafThrough();
 
   const here = currentRoute();
   if (here.at !== 'closed') {
-    if (first) watch($('.screens', first));
     // on its own page the right project is already there: only wire it up
     apply(here, !ownPage, !ownPage);
     if (ownPage) (document.activeElement as HTMLElement)?.blur();

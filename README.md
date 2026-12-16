@@ -2,7 +2,8 @@
 
 The personal site of Nishit Kirani. The first screen is a 3D room that the page lights live; under
 it is plain HTML, so search engines and slow phones get everything too. Every project has its own
-address, and one panel to browse them all.
+address, and one panel to browse them all. Two of them, LG TV OS and RTX Buttons, can be used right
+on their pages.
 
 Built with [Astro](https://astro.build). No UI framework, no tracking, no cookies.
 
@@ -37,15 +38,34 @@ After changing your name or job title, run `npm run pictures share` so the share
 3. Add an entry to `src/content/projects.ts`. `on` picks the frame drawn around a screenshot:
    `phone`, `android`, `display` or `browser`. A program without a screen can show `terminal`
    text instead, from a file in `src/content/terminal/`. `builtOn` links the open-source project
-   yours grew out of.
-4. Run `npm run pictures share` for its share card. This needs Google Chrome on your computer.
+   yours grew out of. `rows` says how many screens share each row on a wide window, such as
+   `[1, 3]` for one large screen and three under it; they have to add up to all of them.
+4. Add its `id` to one of the `groups` at the end of the same file.
+5. Run `npm run pictures share` for its share card. This needs Google Chrome on your computer.
 
-The panel, the project's page, the sitemap and the search data all follow from that entry.
+The overview, the project's page, the sitemap and the search data all follow from that entry.
 
 To put a project in the room as well, add it to `tour` in the same file. Two projects can share a
 device, such as the ultrawide: give the stop an `also`, say in `src/components/Tour.astro` which
 layer of the screen belongs to each, and load the pictures for those layers at the end of
 `src/scripts/room/room.ts`. Then run `npm run pictures stops`.
+
+## The two live pages
+
+`src/scripts/live/bike.ts` and `tv.ts` say what the keys on the RTX Buttons and LG TV OS pages do.
+Everything the two show is sample content: the songs, names, messages, weather and films are made
+up, and the television's apps are the other projects on this site.
+
+The home screen in `public/live/tv/home` is made from the `lg-tv-os` repo, as it runs on the TV.
+After changing the app there:
+
+```sh
+python3 webos/build.py --generic                # in lg-tv-os
+node tools/tv-app.mjs ../lg-tv-os/out/webos     # here
+npm run pictures loops                          # films its tile for the overview again
+```
+
+It is open-source code (MIT, Free My TV contributors); its licence is next to it.
 
 ## Put it online
 
@@ -82,17 +102,19 @@ says who you are, and `/sitemap.xml` lists them all. Google still has to be told
 
 ## How it is put together
 
-| Folder                 | What is in it                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `src/pages`            | The home page, `/projects`, `/projects/<id>`, the 404 page, sitemap and robots.txt   |
-| `src/components`       | One file per part of the page                                                        |
-| `src/scripts/panel.ts` | The projects panel: opening, switching, the address bar, keyboard and finger         |
-| `src/scripts/room`     | The live room: light, camera, screens, and the wires that link them                  |
-| `src/styles`           | `base` for shared parts, then `room`, `sections` and `panel`                         |
-| `public/room`          | The room's light pictures and photos                                                 |
-| `tools`                | `pictures.mjs` takes the share cards and room photos; `room/` is the 3D scene itself |
+| Folder                       | What is in it                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `src/pages`                  | The home page, `/projects`, `/projects/<id>`, the 404 page, sitemap and robots.txt    |
+| `src/components`             | One file per part of the page; `projects/` is the panel, `live/` the two live pages   |
+| `src/scripts/panel.ts`       | The projects panel: opening, switching, the address bar, keyboard and finger          |
+| `src/scripts/viewer.ts`      | One screen at full size: swipe, zoom, drag away                                       |
+| `src/scripts/live`           | The two live pages: what the keys do, and how the scene is lit                        |
+| `src/scripts/room`           | The live room: light, camera, screens, and the wires that link them                   |
+| `src/styles`                 | `base` for shared parts, then `room`, `sections`, `panel` and `live`                  |
+| `public/room`, `public/live` | The light pictures of the room and of the two live scenes                             |
+| `tools`                      | `pictures.mjs` takes the share cards, room photos and loops; `room/` is the 3D itself |
 
-How the room works: each light was rendered on its own in Blender. A WebGL shader adds them up at
-whatever strength the moment needs, and draws the live screens on top. Nothing is drawn while
-nothing moves. Computers without a graphics chip get photographs instead; add `?live` to the
-address to force the live room.
+How the room and the live pages work: each light was rendered on its own in Blender. A WebGL shader
+adds them up at whatever strength the moment needs, and draws the live screens on top. Nothing is
+drawn while nothing moves. Computers without a graphics chip get photographs instead; add `?live`
+to the address to force the live version.

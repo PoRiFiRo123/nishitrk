@@ -1,0 +1,115 @@
+---
+/*
+ * The panel with every project. On the room page it opens over the room; on /projects and
+ * /projects/<name> the same panel is the page, so each project has an address of its own.
+ */
+import { groups, projects } from '../../content/projects';
+import Icon from '../Icon.astro';
+import ProjectView from './ProjectView.astro';
+import Tile from './Tile.astro';
+interface Props {
+  /** Project to show first. Leave out to show the overview. */
+  current?: string;
+  /** True when the panel sits on the room page and waits to be opened. */
+  closed?: boolean;
+}
+const { current, closed = false } = Astro.props;
+const heading = current ? 'h1' : 'h2';
+const [Title, Group] = !closed && !current ? (['h1', 'h2'] as const) : (['h2', 'h3'] as const);
+---
+
+<div
+  class="panel"
+  data-panel={closed ? 'closed' : current ? 'one' : 'all'}
+  data-own-page={closed ? undefined : ''}
+  hidden={closed}
+>
+  <a class="panel__shade" href="/" data-close tabindex="-1" aria-hidden="true"></a>
+  <section
+    class="panel__box"
+    role={closed ? 'dialog' : undefined}
+    aria-modal={closed ? 'true' : undefined}
+    aria-label="Projects"
+    tabindex="-1"
+  >
+    <div class="all">
+      <Title class="all__title">Projects</Title>
+      {groups.map((g) => (
+        <section class="all__group" data-count={g.projects.length}>
+          <Group class="all__name">{g.name}</Group>
+          <div>
+            {g.projects.map((p) => (
+              <Tile project={p} later={closed} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <nav class="apps" aria-label="All projects">
+      <a class="apps__all" href="/projects" data-open-projects>
+        <Icon name="projects" />
+        <span>All projects</span>
+      </a>
+      <i class="apps__on" aria-hidden="true"></i>
+      <ul>
+        {groups.map((g) => (
+          <>
+            <li class="apps__group" aria-hidden="true">
+              {g.name}
+            </li>
+            {g.projects.map((p) => (
+              <li>
+                <a
+                  href={`/projects/${p.id}`}
+                  data-project={p.id}
+                  aria-current={p.id === current ? 'page' : undefined}
+                >
+                  <img
+                    src={`/icons/${p.id}.webp`}
+                    width="256"
+                    height="256"
+                    alt=""
+                    loading={closed ? 'lazy' : undefined}
+                    draggable="false"
+                  />
+                  <span>{p.name}</span>
+                </a>
+              </li>
+            ))}
+          </>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="panel__view">
+      {current && <ProjectView project={projects.find((p) => p.id === current)!} heading={heading} />}
+    </div>
+    <a class="panel__close" href="/" data-close aria-label="Close and go to the room">
+      <Icon name="close" />
+    </a>
+  </section>
+
+  <div class="viewer" role="dialog" aria-modal="true" aria-label="Screens" tabindex="-1" hidden>
+    <div class="viewer__shade"></div>
+    <div class="viewer__track"></div>
+    <p class="viewer__count" aria-live="polite"></p>
+    <button type="button" class="viewer__button viewer__close" aria-label="Close">
+      <Icon name="close" />
+    </button>
+    <button type="button" class="viewer__button viewer__back" aria-label="Previous screen">
+      <Icon name="left" />
+    </button>
+    <button type="button" class="viewer__button viewer__on" aria-label="Next screen">
+      <Icon name="right" />
+    </button>
+  </div>
+
+  {projects
+    .filter((p) => p.id !== current)
+    .map((p) => (
+      <template data-template={p.id}>
+        <ProjectView project={p} heading={heading} />
+      </template>
+    ))}
+</div>

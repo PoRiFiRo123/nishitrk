@@ -1,10 +1,11 @@
 ---
 import '../../styles/panel.css';
 import Dock from '../../components/Dock.astro';
-import ProjectsPanel from '../../components/ProjectsPanel.astro';
+import ProjectsPanel from '../../components/projects/ProjectsPanel.astro';
 import { me } from '../../content/me';
 import { projects } from '../../content/projects';
 import Page from '../../layouts/Page.astro';
+import styles from '../../styles/live.css?url';
 import { projectData, projectSummary, projectTitle } from '../../lib/search';
 
 export const getStaticPaths = () =>
@@ -21,6 +22,7 @@ const title = projectTitle(project);
   share={project.id}
   data={projectData(project, title)}
 >
+  {project.live && <link slot="head" rel="stylesheet" href={styles} data-live-styles />}
   <header class="bar">
     <a href="/">{me.name}</a>
   </header>

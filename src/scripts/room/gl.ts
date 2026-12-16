@@ -3,7 +3,8 @@
  * them up, so any light can change colour or go out while you watch.
  */
 import room from '../../content/room.json';
-import { file, nextFrame } from '../dom';
+import { nextFrame } from '../dom';
+import { COLOUR, compile, openWebGL, picture } from '../webgl';
 import type { Mix, RGB } from './lights';
 
 export type Rect = { x: number; z: number; hw: number; hh: number };
@@ -75,13 +76,7 @@ float noise(vec2 p) {
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y) * q.z);
 }
-vec3 film(vec3 x) {
-  x = max(x, 0.) * .62;
-  return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
-}
-vec3 encode(vec3 c) {
-  return mix(12.92 * c, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c));
-}
+${COLOUR}
 
 void screen(inout vec3 c, sampler2DArray t, mat3 quad, vec4 s, vec2 corner, vec2 p) {
   vec3 h = quad * vec3(p, 1.);
@@ -259,20 +254,6 @@ function quadToScreen(corners: number[][]) {
   return new Float32Array([k[0], k[3], k[6], k[1], k[4], k[7], k[2], k[5], k[8]]);
 }
 
-async function picture(path: string): Promise<ImageBitmap | HTMLImageElement> {
-  const response = await fetch(file(path));
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  const blob = await response.blob();
-  try {
-    return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  } catch {
-    const image = new Image();
-    image.src = URL.createObjectURL(blob);
-    await image.decode();
-    return image;
-  }
-}
-
 export class RoomRenderer {
   /** Set once everything needed for the first frame is in place. */
   ready = false;
@@ -290,35 +271,10 @@ export class RoomRenderer {
   private sliceEnd = 0;
 
   constructor(private canvas: HTMLCanvasElement) {
-    // computers that would draw the room without a graphics chip get photographs instead; ?live overrides that
-    const anyway = new URLSearchParams(location.search).has('live');
-    const gl = canvas.getContext('webgl2', {
-      antialias: false,
-      alpha: false,
-      powerPreference: 'high-performance',
-      failIfMajorPerformanceCaveat: !anyway,
-    });
-    if (!gl) throw new Error('WebGL 2 is not available here');
-    const chip = gl.getExtension('WEBGL_debug_renderer_info');
-    const name = chip ? String(gl.getParameter(chip.UNMASKED_RENDERER_WEBGL)) : '';
-    if (!anyway && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name))
-      throw new Error(`No graphics chip: ${name}`);
+    const gl = openWebGL(canvas);
     this.gl = gl;
-
-    const compile = (type: number, source: string) => {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-        throw new Error(gl.getShaderInfoLog(shader) || 'shader');
-      return shader;
-    };
-    const program = gl.createProgram()!;
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw new Error(gl.getProgramInfoLog(program) || 'program');
+    const { program, at } = compile(gl, VERTEX, FRAGMENT);
+    this.at = at;
     gl.useProgram(program);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -327,11 +283,6 @@ export class RoomRenderer {
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
 
-    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
-    for (let i = 0; i < count; i++) {
-      const { name } = gl.getActiveUniform(program, i)!;
-      this.at[name] = gl.getUniformLocation(program, name);
-    }
     for (const [name, unit] of Object.entries(UNITS)) gl.uniform1i(this.at[name], unit);
     const empty = this.stack(1, 1, 6);
     for (let unit = 0; unit < 9; unit++) {

@@ -23,6 +23,10 @@ export type Project = {
   builtOn?: { name: string; href: string };
   /** The colour its wall is painted, dark to light. */
   paint: [string, string];
+  /** A part at the top of its page that visitors can use: src/components/live. */
+  live?: 'bike' | 'tv';
+  /** How many screens share each row of its wall on a wide window. They add up to all of them. */
+  rows: number[];
   screens: Screen[];
 };
 
@@ -38,15 +42,76 @@ const carlink = { name: 'CarLink', href: 'https://github.com/F-e-n-y-x/CarLink' 
 
 export const projects: Project[] = [
   {
+    id: 'lg-tv-os',
+    name: 'LG TV OS',
+    line: '',
+    builtOn: { name: 'Free My TV', href: 'https://github.com/simbasjungles/free-my-tv' },
+    paint: ['#3a1638', '#b8476f'],
+    live: 'tv',
+    rows: [1, 2, 2],
+    screens: display(
+      'screens/tv-evening',
+      'screens/tv-home-day',
+      'screens/tv-day',
+      'screens/tv-night',
+      'screens/tv-settings',
+    ),
+  },
+  {
+    id: 'rtx-buttons',
+    name: 'RTX Buttons',
+    line: '',
+    paint: ['#42130a', '#c4411f'],
+    live: 'bike',
+    rows: [1, 3],
+    screens: [...display('shots/rtx-row', 'shots/rtx-page'), ...android('rtx-dark', 'rtx-light')],
+  },
+  {
+    id: 'motoplay',
+    name: 'MotoPlay',
+    line: '',
+    builtOn: carlink,
+    paint: ['#0e2f3b', '#1f7d78'],
+    rows: [1, 2, 1],
+    screens: [
+      ...display('shots/moto-connected', 'shots/moto-ready'),
+      ...android('moto-portrait'),
+      ...display('shots/moto-settings'),
+    ],
+  },
+  {
     id: 'frame',
     name: 'Frame',
     line: '',
     paint: ['#1d120b', '#8a4a17'],
+    rows: [1, 2, 3, 2],
     screens: [
       ...display('screens/frame-brief', 'screens/frame-glance', 'screens/frame-rain', 'screens/frame-note'),
       ...phone('frame-board', 'frame-settings'),
       ...display('screens/frame-cc', 'screens/frame-night'),
     ],
+  },
+  {
+    id: 'trading-bot',
+    name: 'Trading bot',
+    line: '',
+    builtOn: { name: 'day-trader-skill', href: 'https://github.com/Jakeschincariol/day-trader-skill' },
+    paint: ['#0b2a22', '#1f8a5b'],
+    rows: [1, 3, 2],
+    screens: [
+      ...browser('desk-today', 'desk-stock'),
+      ...phone('desk-phone', 'desk-phone-setups'),
+      ...browser('desk-setups', 'desk-light'),
+    ],
+  },
+  {
+    id: 'pi-sideload',
+    name: 'Pi Sideload',
+    line: '',
+    code: github('pi-sideload'),
+    paint: ['#43102a', '#b52f5c'],
+    rows: [1, 1],
+    screens: terminal(run, status),
   },
   {
     id: 'paisa-pulse',
@@ -55,6 +120,7 @@ export const projects: Project[] = [
     code: github('paisa-pulse'),
     site: 'https://paisa-pulse-sigma.vercel.app',
     paint: ['#2a245c', '#6d5ff0'],
+    rows: [4, 4],
     screens: [
       ...phone(
         'paisa-home-light',
@@ -68,34 +134,27 @@ export const projects: Project[] = [
     ],
   },
   {
-    id: 'motoplay',
-    name: 'MotoPlay',
-    line: '',
-    builtOn: carlink,
-    paint: ['#0e2f3b', '#1f7d78'],
-    screens: [
-      ...display('shots/moto-connected', 'shots/moto-ready'),
-      ...android('moto-portrait'),
-      ...display('shots/moto-settings'),
-    ],
-  },
-  {
     id: 'room-lights',
     name: 'Room Lights',
     line: '',
     code: github('room-lights'),
     paint: ['#271838', '#8a3fd0'],
-    screens: [
-      ...phone('lights-home-dark', 'lights-scenes-dark', 'lights-lights-dark', 'lights-home', 'lights-build'),
-      ...phone('lights-groups-dark'),
-      ...android('lights-android-home', 'lights-android-scenes'),
-    ],
+    rows: [2, 4],
+    screens: phone(
+      'lights-home-dark',
+      'lights-scenes-dark',
+      'lights-lights-dark',
+      'lights-home',
+      'lights-build',
+      'lights-groups-dark',
+    ),
   },
   {
     id: 'veldora',
     name: 'Veldora',
     line: '',
     paint: ['#113a70', '#2f86d8'],
+    rows: [5, 4],
     screens: phone(
       'veldora-india',
       'veldora-card',
@@ -109,52 +168,12 @@ export const projects: Project[] = [
     ),
   },
   {
-    id: 'lg-tv-os',
-    name: 'LG TV OS',
-    line: '',
-    builtOn: { name: 'Free My TV', href: 'https://github.com/simbasjungles/free-my-tv' },
-    paint: ['#3a1638', '#b8476f'],
-    screens: display(
-      'screens/tv-evening',
-      'screens/tv-home-day',
-      'screens/tv-day',
-      'screens/tv-night',
-      'screens/tv-settings',
-    ),
-  },
-  {
-    id: 'trading-bot',
-    name: 'Trading bot',
-    line: '',
-    builtOn: { name: 'day-trader-skill', href: 'https://github.com/Jakeschincariol/day-trader-skill' },
-    paint: ['#0b2a22', '#1f8a5b'],
-    screens: [
-      ...browser('desk-today', 'desk-stock'),
-      ...phone('desk-phone', 'desk-phone-setups'),
-      ...browser('desk-setups', 'desk-light'),
-    ],
-  },
-  {
-    id: 'pi-sideload',
-    name: 'Pi Sideload',
-    line: '',
-    code: github('pi-sideload'),
-    paint: ['#43102a', '#b52f5c'],
-    screens: terminal(run, status),
-  },
-  {
-    id: 'rtx-buttons',
-    name: 'RTX Buttons',
-    line: '',
-    paint: ['#42130a', '#c4411f'],
-    screens: [...display('shots/rtx-row', 'shots/rtx-page'), ...android('rtx-dark', 'rtx-light')],
-  },
-  {
     id: 'sticker-port',
     name: 'Sticker Port',
     line: '',
     code: github('sticker-port'),
     paint: ['#0c3820', '#1f9d48'],
+    rows: [2, 4],
     screens: phone(
       'stickers-pack-dark',
       'stickers-importing-dark',
@@ -165,27 +184,29 @@ export const projects: Project[] = [
     ),
   },
   {
-    id: 'nexus',
-    name: 'Nexus BNMIT',
-    line: '',
-    site: 'https://nexus-bnmit.vercel.app',
-    paint: ['#1c1a5e', '#3f7fd6'],
-    screens: [
-      ...browser('nexus-home', 'nexus-events'),
-      ...phone('nexus-phone-card', 'nexus-phone-events'),
-      ...browser('nexus-card', 'nexus-certificate', 'nexus-form', 'nexus-answers'),
-    ],
-  },
-  {
     id: 'nutriio',
     name: 'Nutriio',
     line: '',
     site: 'https://nutriio.in',
     paint: ['#5a2606', '#df7a1c'],
+    rows: [1, 3, 2, 2],
     screens: [
       ...browser('nutriio-shop', 'nutriio-home'),
       ...phone('nutriio-phone-shop', 'nutriio-phone-product'),
       ...browser('nutriio-product', 'nutriio-cart', 'nutriio-stock', 'nutriio-batches'),
+    ],
+  },
+  {
+    id: 'nexus',
+    name: 'Nexus BNMIT',
+    line: '',
+    site: 'https://nexus-bnmit.vercel.app',
+    paint: ['#1c1a5e', '#3f7fd6'],
+    rows: [1, 3, 2, 2],
+    screens: [
+      ...browser('nexus-home', 'nexus-events'),
+      ...phone('nexus-phone-card', 'nexus-phone-events'),
+      ...browser('nexus-card', 'nexus-certificate', 'nexus-form', 'nexus-answers'),
     ],
   },
   {
@@ -194,6 +215,7 @@ export const projects: Project[] = [
     line: '',
     code: github('rifle_simulator'),
     paint: ['#232a14', '#75762c'],
+    rows: [1, 3],
     screens: [
       ...browser('rifle-dash', 'rifle-config'),
       ...phone('rifle-phone-session', 'rifle-phone-cadets'),
@@ -205,6 +227,7 @@ export const projects: Project[] = [
     line: '',
     code: github('gitread'),
     paint: ['#222f74', '#5f78dd'],
+    rows: [1, 1],
     screens: browser('gitread-editor', 'gitread-home'),
   },
   {
@@ -213,6 +236,7 @@ export const projects: Project[] = [
     line: '',
     code: github('prodoscore'),
     paint: ['#4d3608', '#b5831f'],
+    rows: [1, 1],
     screens: browser('prodo-home', 'prodo-auth'),
   },
 ];
@@ -232,6 +256,16 @@ export const tour: Stop[] = [
   { id: 'lg-tv-os', also: 'veldora' },
 ];
 
+export const isTall = (s: Screen) => s.on === 'phone' || s.on === 'android';
+
+/** The pictures on a project's tile in the overview: two phones, or one wide screen. */
+export const onTile = (p: Project): Picture[] => {
+  const drawn = p.screens.flatMap((s) => (s.on === 'terminal' ? [] : [s]));
+  return drawn.length && isTall(drawn[0]) ? drawn.filter(isTall).slice(0, 2) : drawn.slice(0, 1);
+};
+/** Where the small copy of a picture is (src/pages/tiles makes them). */
+export const small = (s: Picture) => `tiles/${s.src.split('/').pop()}.webp`;
+
 /** The picture files of a project, without the text of its terminals. */
 export const pictures = (p: Project): string[] =>
   p.screens.flatMap((s) => (s.on === 'terminal' ? [] : `${s.src}.webp`));
@@ -241,3 +275,12 @@ export const project = (id: string): Project => {
   if (!found) throw new Error(`No project called "${id}" in src/content/projects.ts`);
   return found;
 };
+
+/** The projects by where they run, in the order of the list above. */
+const group = (name: string, ...ids: string[]) => ({ name, projects: ids.map(project) });
+export const groups = [
+  group('TV and bike', 'lg-tv-os', 'rtx-buttons', 'motoplay'),
+  group('Raspberry Pi', 'frame', 'trading-bot', 'pi-sideload'),
+  group('Phone', 'paisa-pulse', 'room-lights', 'veldora', 'sticker-port'),
+  group('Web', 'nutriio', 'nexus', 'riflesim', 'gitread', 'prodoscore'),
+];
