@@ -35,6 +35,9 @@ const Title = !closed && !current ? 'h1' : 'h2';
     <nav class="apps" aria-label="All projects">
       <Title class="apps__title">Projects</Title>
       <i class="apps__on" aria-hidden="true"></i>
+      <a class="apps__all" href="/projects" data-open-projects aria-label="All projects">
+        <Icon name="projects" />
+      </a>
       <ul>
         {projects.map((p) => (
           <li>

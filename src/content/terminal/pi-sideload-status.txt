@@ -1,0 +1,10 @@
+$ curl -H "$KEY" frame.local:8787/status
+{
+  "build": 60,
+  "tag": "build-60",
+  "lastInstall": 1797400084,
+  "expires": 1798004884,
+  "nextResign": 1797832084,
+  "lastError": null,
+  "running": false
+}

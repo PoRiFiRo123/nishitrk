@@ -52,7 +52,7 @@ if 'tall' in what:
             a=load(p('tall',l))*S[l]; a=cv2.resize(a,(W,H),interpolation=cv2.INTER_AREA); f=f'{OUT}/tall-{l}.webp'; Image.fromarray(to8(a)).save(f,quality=QL,method=6); print('tall',l,a.shape,os.path.getsize(f)//1024,'KB')
     atlas('tall',('b1','b2','b3','b4'),W,H,78,'tall-swing'); atlas('tall',('monitor','frame','phone',None),W,H,80,'tall-glow'); man['tall']=[W,H]
 if 'crops' in what:
-    for v in('frame','phone','bulb','monitor','bike'):
+    for v in('frame','phone','bulb','monitor','bike','pi'):
         for l in('sky','sun','bulb'): rgb(v,l,CQ,QL)
     man['crop']=[CQ,CQ]
 if 'pend' in what:

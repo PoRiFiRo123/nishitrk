@@ -7,14 +7,17 @@ interface Props {
   heading: 'h1' | 'h2';
 }
 const { project: p, heading: Heading } = Astro.props;
-const flat = (on: string) => on === 'display' || on === 'browser';
+const tall = (on: string) => on === 'phone' || on === 'android';
+/** Screens as wide as the ultrawide stack three high on a phone. */
+const ultrawide = p.screens.every((s) => s.on === 'display' && s.src.startsWith('screens/tv-'));
+const text = p.screens.every((s) => s.on === 'terminal');
 ---
 
 <article class="view" data-view={p.id} style={`--deep:${p.paint[0]};--light:${p.paint[1]}`}>
   <header class="view__head">
     <Heading class="view__name">{p.name}</Heading>
     {p.line && <p class="view__line">{p.line}</p>}
-    {(p.code || p.site) && (
+    {(p.code || p.site || p.builtOn) && (
       <p class="view__links">
         {p.site && (
           <a class="btn" href={p.site} target="_blank" rel="noopener">
@@ -26,12 +29,21 @@ const flat = (on: string) => on === 'display' || on === 'browser';
             Code
           </a>
         )}
+        {p.builtOn && (
+          <a class="view__credit" href={p.builtOn.href} target="_blank" rel="noopener">
+            Built on {p.builtOn.name}
+          </a>
+        )}
       </p>
     )}
   </header>
-  <ul class="screens" tabindex="0" aria-label={`Screens from ${p.name}`}>
+  <ul
+    class:list={['screens', ultrawide && 'screens--ultrawide', text && 'screens--text']}
+    tabindex="0"
+    aria-label={`Screens from ${p.name}`}
+  >
     {p.screens.map((s, i) => (
-      <li class={flat(s.on) ? 'flat' : 'tall'}>
+      <li class={tall(s.on) ? 'tall' : 'flat'}>
         <Device screen={s} alt={`${p.name}, screen ${i + 1}`} eager={i < 4} />
       </li>
     ))}

@@ -1,6 +1,6 @@
 /* What search engines and share cards are told about each page. */
 import { about, me, skills } from '../content/me';
-import { projects, type Project } from '../content/projects';
+import { pictures, projects, type Project } from '../content/projects';
 
 export const site = 'https://nishitrk.tech';
 export const address = (path = '/') => (path === '/' ? `${site}/` : site + path);
@@ -98,7 +98,7 @@ export const projectData = (p: Project, title: string) =>
         name: p.name,
         ...(p.line && { description: p.line }),
         ...(p.code && { codeRepository: p.code }),
-        image: p.screens.map((s) => address(`/${s.src}.webp`)),
+        image: pictures(p).map((src) => address(`/${src}`)),
         author: { '@id': personId },
       },
     },

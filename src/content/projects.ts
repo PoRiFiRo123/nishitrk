@@ -5,8 +5,12 @@
  * it shows under the project's name, on its card in the room and in search results.
  */
 
-/** What a screenshot was taken on, so it gets the right frame around it. */
-export type Screen = { on: 'phone' | 'android' | 'display' | 'browser'; src: string };
+import run from './terminal/pi-sideload-run.txt?raw';
+import status from './terminal/pi-sideload-status.txt?raw';
+
+/** What a screenshot was taken on, so it gets the right frame around it. A terminal is plain text. */
+export type Picture = { on: 'phone' | 'android' | 'display' | 'browser'; src: string };
+export type Screen = Picture | { on: 'terminal'; text: string };
 
 export type Project = {
   id: string;
@@ -15,17 +19,22 @@ export type Project = {
   /** Public code and live site, if there are any. */
   code?: string;
   site?: string;
+  /** The open-source project this one grew out of. */
+  builtOn?: { name: string; href: string };
   /** The colour its wall is painted, dark to light. */
   paint: [string, string];
   screens: Screen[];
 };
 
-const phone = (...names: string[]): Screen[] => names.map((n) => ({ on: 'phone', src: `shots/${n}` }));
-const android = (...names: string[]): Screen[] => names.map((n) => ({ on: 'android', src: `shots/${n}` }));
-const display = (...names: string[]): Screen[] => names.map((n) => ({ on: 'display', src: n }));
-const browser = (...names: string[]): Screen[] => names.map((n) => ({ on: 'browser', src: `shots/${n}` }));
+const phone = (...names: string[]): Picture[] => names.map((n) => ({ on: 'phone', src: `shots/${n}` }));
+const android = (...names: string[]): Picture[] => names.map((n) => ({ on: 'android', src: `shots/${n}` }));
+const display = (...names: string[]): Picture[] => names.map((n) => ({ on: 'display', src: n }));
+const browser = (...names: string[]): Picture[] => names.map((n) => ({ on: 'browser', src: `shots/${n}` }));
+
+const terminal = (...texts: string[]): Screen[] => texts.map((text) => ({ on: 'terminal', text }));
 
 const github = (repo: string) => `https://github.com/PoRiFiRo123/${repo}`;
+const carlink = { name: 'CarLink', href: 'https://github.com/F-e-n-y-x/CarLink' };
 
 export const projects: Project[] = [
   {
@@ -62,6 +71,7 @@ export const projects: Project[] = [
     id: 'motoplay',
     name: 'MotoPlay',
     line: '',
+    builtOn: carlink,
     paint: ['#0e2f3b', '#1f7d78'],
     screens: [
       ...display('shots/moto-connected', 'shots/moto-ready'),
@@ -99,6 +109,47 @@ export const projects: Project[] = [
     ),
   },
   {
+    id: 'lg-tv-os',
+    name: 'LG TV OS',
+    line: '',
+    builtOn: { name: 'Free My TV', href: 'https://github.com/simbasjungles/free-my-tv' },
+    paint: ['#3a1638', '#b8476f'],
+    screens: display(
+      'screens/tv-evening',
+      'screens/tv-home-day',
+      'screens/tv-day',
+      'screens/tv-night',
+      'screens/tv-settings',
+    ),
+  },
+  {
+    id: 'trading-bot',
+    name: 'Trading bot',
+    line: '',
+    builtOn: { name: 'day-trader-skill', href: 'https://github.com/Jakeschincariol/day-trader-skill' },
+    paint: ['#0b2a22', '#1f8a5b'],
+    screens: [
+      ...browser('desk-today', 'desk-stock'),
+      ...phone('desk-phone', 'desk-phone-setups'),
+      ...browser('desk-setups', 'desk-light'),
+    ],
+  },
+  {
+    id: 'pi-sideload',
+    name: 'Pi Sideload',
+    line: '',
+    code: github('pi-sideload'),
+    paint: ['#43102a', '#b52f5c'],
+    screens: terminal(run, status),
+  },
+  {
+    id: 'rtx-buttons',
+    name: 'RTX Buttons',
+    line: '',
+    paint: ['#42130a', '#c4411f'],
+    screens: [...display('shots/rtx-row', 'shots/rtx-page'), ...android('rtx-dark', 'rtx-light')],
+  },
+  {
     id: 'sticker-port',
     name: 'Sticker Port',
     line: '',
@@ -114,12 +165,39 @@ export const projects: Project[] = [
     ),
   },
   {
-    id: 'prodoscore',
-    name: 'Prodoscore',
+    id: 'nexus',
+    name: 'Nexus BNMIT',
     line: '',
-    code: github('prodoscore'),
-    paint: ['#4d3608', '#b5831f'],
-    screens: browser('prodo-home', 'prodo-auth'),
+    site: 'https://nexus-bnmit.vercel.app',
+    paint: ['#1c1a5e', '#3f7fd6'],
+    screens: [
+      ...browser('nexus-home', 'nexus-events'),
+      ...phone('nexus-phone-card', 'nexus-phone-events'),
+      ...browser('nexus-card', 'nexus-certificate', 'nexus-form', 'nexus-answers'),
+    ],
+  },
+  {
+    id: 'nutriio',
+    name: 'Nutriio',
+    line: '',
+    site: 'https://nutriio.in',
+    paint: ['#5a2606', '#df7a1c'],
+    screens: [
+      ...browser('nutriio-shop', 'nutriio-home'),
+      ...phone('nutriio-phone-shop', 'nutriio-phone-product'),
+      ...browser('nutriio-product', 'nutriio-cart', 'nutriio-stock', 'nutriio-batches'),
+    ],
+  },
+  {
+    id: 'riflesim',
+    name: 'RifleSim',
+    line: '',
+    code: github('rifle_simulator'),
+    paint: ['#232a14', '#75762c'],
+    screens: [
+      ...browser('rifle-dash', 'rifle-config'),
+      ...phone('rifle-phone-session', 'rifle-phone-cadets'),
+    ],
   },
   {
     id: 'gitread',
@@ -130,17 +208,33 @@ export const projects: Project[] = [
     screens: browser('gitread-editor', 'gitread-home'),
   },
   {
-    id: 'riflesim',
-    name: 'RifleSim',
+    id: 'prodoscore',
+    name: 'Prodoscore',
     line: '',
-    code: github('rifle_simulator'),
-    paint: ['#232a14', '#75762c'],
-    screens: browser('rifle-dash', 'rifle-home'),
+    code: github('prodoscore'),
+    paint: ['#4d3608', '#b5831f'],
+    screens: browser('prodo-home', 'prodo-auth'),
   },
 ];
 
-/** The projects that stand in the room, in the order you walk past them. */
-export const tour = ['frame', 'boomi', 'paisa-pulse', 'motoplay', 'room-lights', 'veldora'] as const;
+/**
+ * The stops in the room, in the order you walk past them. Two projects can share one device:
+ * the card lists both and the device shows the one you pick.
+ */
+export type Stop = { id: string; also?: string };
+export const tour: Stop[] = [
+  { id: 'frame' },
+  { id: 'boomi' },
+  { id: 'trading-bot', also: 'pi-sideload' },
+  { id: 'paisa-pulse' },
+  { id: 'motoplay', also: 'rtx-buttons' },
+  { id: 'room-lights' },
+  { id: 'lg-tv-os', also: 'veldora' },
+];
+
+/** The picture files of a project, without the text of its terminals. */
+export const pictures = (p: Project): string[] =>
+  p.screens.flatMap((s) => (s.on === 'terminal' ? [] : `${s.src}.webp`));
 
 export const project = (id: string): Project => {
   const found = projects.find((p) => p.id === id);

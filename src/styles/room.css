@@ -1,6 +1,6 @@
 /* Everything that stands over the live room: first screen, tour, the note, the light switch. */
 
-/* These three are only drawn on the screens inside the room. */
+/* These two are only drawn on the screens inside the room. */
 @font-face {
   font-family: 'Instrument Serif';
   src: url(/fonts/instrument-serif.woff2) format('woff2');
@@ -9,10 +9,6 @@
   font-family: 'Inter display';
   src: url(/fonts/inter.woff2) format('woff2');
   font-weight: 400 500;
-}
-@font-face {
-  font-family: 'DM Mono';
-  src: url(/fonts/dm-mono.woff2) format('woff2');
 }
 
 /* ---------- first screen ---------- */
@@ -268,6 +264,12 @@
     background: color-mix(in srgb, var(--on) 13%, transparent);
   }
 }
+/* a card on its way out makes room for the top line when it reaches it */
+.card[data-gone]:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 0.2s;
+}
 /* while the camera flies straight to another stop, the cards in between stay out of the way */
 [data-flying] .card,
 [data-flying] .note {
@@ -300,13 +302,79 @@
 .switch i {
   position: absolute;
   left: 0;
-  top: 4px;
-  bottom: 4px;
+  top: 0;
   border-radius: 99px;
   background: var(--on);
   transition:
     transform 0.3s var(--out),
     width 0.3s var(--out);
+}
+
+/* two projects share a device: pick one, and the device and the card follow */
+.card .duo {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  width: calc(100% + 24px);
+  margin: -8px -12px -6px;
+  font-size: clamp(32px, 2.9vw, 42px);
+}
+.duo i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--on) 13%, transparent);
+  transition: transform 0.3s var(--out);
+}
+.duo button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 68px;
+  padding: 8px 12px;
+  border-radius: 22px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: color-mix(in srgb, var(--on) 66%, transparent);
+  transition: color 0.2s ease;
+}
+.duo button span {
+  padding-top: 0.12em;
+}
+.duo img {
+  flex: none;
+  width: 50px;
+  border-radius: 23%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14);
+  opacity: 0.82;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s var(--out);
+}
+.duo button:active img {
+  transform: scale(0.93);
+}
+.duo [aria-pressed='true'] {
+  color: var(--on);
+}
+.duo [aria-pressed='true'] img {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .duo button:hover {
+    color: var(--on);
+  }
+}
+.card__part {
+  display: grid;
+  gap: inherit;
+  width: 100%;
+}
+.card__part[hidden] {
+  display: none;
 }
 
 .scenes {
@@ -488,6 +556,91 @@
 [data-linking] .hero .actions {
   opacity: 0;
   visibility: hidden;
+}
+
+/* ---------- the Raspberry Pi's cable ---------- */
+
+.cable {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.18s ease,
+    visibility 0.18s;
+}
+.cable[data-on] {
+  opacity: 1;
+  visibility: visible;
+}
+.cable svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cable path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+.cable .glow {
+  stroke: rgba(10, 18, 16, 0.4);
+  stroke-width: 6;
+  translate: 4px 5px;
+  filter: blur(3px);
+}
+.cable .wire {
+  stroke: #17201e;
+  stroke-width: 4.5;
+}
+.cable[data-on] :is(.glow, .wire) {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.5s 0.12s var(--in-out);
+}
+.cable .pulse {
+  stroke: #5df0ae;
+  stroke-width: 4.5;
+  stroke-dasharray: 0.1 1.2;
+  stroke-dashoffset: 0.1;
+  filter: drop-shadow(0 0 5px #35e39a);
+}
+.cable[data-on] .pulse {
+  animation: pulse 2.4s 0.6s var(--in-out) infinite;
+}
+@keyframes pulse {
+  to {
+    stroke-dashoffset: -1.05;
+  }
+}
+.cable .port {
+  fill: #17201e;
+}
+.cable span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 8px 14px 6px;
+  border-radius: 99px;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--on);
+}
+[data-flying] .cable {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cable[data-on] .pulse {
+    animation: none;
+  }
 }
 
 /* ---------- the note ---------- */
@@ -811,6 +964,16 @@
   .card h2 {
     font-size: clamp(38px, 11vw, 60px);
   }
+  .card .duo {
+    margin: -8px -8px -4px;
+    width: calc(100% + 16px);
+    font-size: clamp(29px, 8.3vw, 46px);
+  }
+  .duo button {
+    min-height: 62px;
+    padding-inline: 8px;
+    gap: 14px;
+  }
   .card .btn {
     min-height: 48px;
     padding-inline: 19px;
@@ -1115,6 +1278,17 @@
   }
   .card h2 {
     font-size: 30px;
+  }
+  .card .duo {
+    font-size: 25px;
+  }
+  .duo button {
+    min-height: 46px;
+    padding-block: 4px;
+    gap: 12px;
+  }
+  .duo img {
+    width: 36px;
   }
   .card .btn {
     min-height: 44px;

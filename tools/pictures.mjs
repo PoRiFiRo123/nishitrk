@@ -1,9 +1,11 @@
 /*
  * Takes the pictures the site needs of itself. Needs Google Chrome on this computer.
  *
- *   npm run pictures          both kinds
+ *   npm run pictures          all of them
  *   npm run pictures share    the cards that show when someone shares a link (public/og)
  *   npm run pictures room     the photos of the room that show while it loads (public/room/photo-*)
+ *   npm run pictures stops    the photo of every stop, for browsers that can't draw the live room
+ *                             (public/room/still-*)
  *
  * Run it after you add a project, change your name or job, or change what the room looks like.
  */
@@ -13,7 +15,8 @@ import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 
 const what = process.argv[2] ?? 'all';
-if (!['all', 'share', 'room'].includes(what)) throw new Error('Use: npm run pictures [share|room]');
+if (!['all', 'share', 'room', 'stops'].includes(what))
+  throw new Error('Use: npm run pictures [share|room|stops]');
 
 await build({ logLevel: 'error' });
 const server = await preview({ logLevel: 'error', server: { port: 4399 } });
@@ -80,14 +83,14 @@ async function shareCards() {
         .t { position: absolute; left: 64px; top: 150px; color: #0e1d1c }
         .t h1 { font-size: 128px }
         .t p { font-size: 36px; font-weight: 600; margin-top: 18px }
-        .g { position: absolute; right: 64px; top: 50%; translate: 0 -50%; display: grid; gap: 26px;
-          grid-template-columns: repeat(3, 150px); padding: 34px; border-radius: 56px;
+        .g { position: absolute; right: 52px; top: 50%; translate: 0 -50%; display: grid; gap: 20px;
+          grid-template-columns: repeat(4, 108px); padding: 30px; border-radius: 50px;
           background: rgba(255, 255, 255, 0.72); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.5) }
-        .g img { width: 150px; height: 150px; border-radius: 34px }
+        .g img { width: 108px; height: 108px; border-radius: 25px }
       </style>
       <div class="t"><h1>Projects</h1><p>by ${owner}</p></div>
       <div class="g">${ids
-        .slice(0, 9)
+        .slice(0, 16)
         .map((id) => `<img src="/icons/${id}.webp">`)
         .join('')}</div>`;
     },
@@ -222,8 +225,49 @@ async function roomPhotos() {
   }
 }
 
-if (what !== 'room') await shareCards();
-if (what !== 'share') await roomPhotos();
+/* ---------- every stop, as a photo ---------- */
+
+async function stopPhotos() {
+  const sides = [
+    { name: 'l', viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 },
+    { name: 'p', viewport: { width: 400, height: 833 }, deviceScaleFactor: 1.8 },
+  ];
+  for (const { name, ...size } of sides) {
+    const page = await openRoom(size);
+    await page.waitForTimeout(16000);
+    // nothing but the room, and the cable that hangs in it
+    await page.addStyleTag({
+      content: `html { scrollbar-width: none }
+        body > :not(#room, .cable) { visibility: hidden !important }
+        body > :not(#room, .cable) * { visibility: hidden !important }
+        .cable :is(.pulse, span) { display: none }`,
+    });
+    const stops = await page.$$eval('.stop', (all) =>
+      all.flatMap((stop) => {
+        const shared = [...stop.querySelectorAll('.duo [data-pick]')].map((b) => b.dataset.pick);
+        return (shared.length ? shared : ['']).map((pick) => ({ id: stop.id, pick }));
+      }),
+    );
+    for (const { id, pick } of [...stops, { id: 'contact', pick: '' }]) {
+      await page.evaluate((id) => window.room.go(id, true), id);
+      await page.waitForTimeout(1200);
+      if (pick) await page.evaluate((p) => document.querySelector(`.duo [data-pick="${p}"]`).click(), pick);
+      await page.waitForTimeout(9000);
+      await page.evaluate(() => window.room.skip());
+      await page.waitForTimeout(1500);
+      const file = `public/room/still-${name}-${pick || id.replace('stop-', '')}.webp`;
+      await sharp(await page.screenshot())
+        .webp({ quality: 72, effort: 6 })
+        .toFile(file);
+      console.log(file);
+    }
+    await page.close();
+  }
+}
+
+if (what === 'all' || what === 'share') await shareCards();
+if (what === 'all' || what === 'room') await roomPhotos();
+if (what === 'all' || what === 'stops') await stopPhotos();
 await browser.close();
 await server.stop();
 process.exit(0);

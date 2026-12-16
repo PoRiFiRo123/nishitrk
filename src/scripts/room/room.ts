@@ -5,12 +5,14 @@
 import room from '../../content/room.json';
 import { lightAt, minuteInBengaluru, type Light } from '../../lib/light';
 import { $, $$, calm, clamp, file, mark, root } from '../dom';
+import { placeCable, sendPulse } from './cable';
 import { between, CLOSE, marks, measure, noteRest, viewOf, whereabouts, win, type Place } from './camera';
 import { RoomRenderer, type CloseUp, type Device, type Rect } from './gl';
 import { colour, DAY, hsl, MOVING, SCENES, type Mix, type RGB } from './lights';
 import { Pace } from './pace';
 import { clockFace, drawDisplay, halfDay } from './screens';
 import { show, state } from './state';
+import { fillTerminal, playTerminal, printing, TERMINAL } from './terminal';
 import { connect, drawWires, linking, paintDesk, refreshDesk, setUpWires, stopLinking } from './wires';
 
 const canvas = $<HTMLCanvasElement>('#room');
@@ -19,13 +21,14 @@ const pace = new Pace();
 /* ---------- light ---------- */
 
 /** Every stop has its own time of day. */
-const HOUR: Partial<Record<Place, Light | 'work'>> = {
+const HOUR: Partial<Record<Place, keyof typeof DAY>> = {
   frame: 'morning',
   boomi: 'work',
+  'trading-bot': 'market',
   'paisa-pulse': 'day',
   motoplay: 'gold',
   'room-lights': 'evening',
-  veldora: 'night',
+  'lg-tv-os': 'night',
   contact: 'evening',
 };
 /** Places where the bulb is in view. */
@@ -127,22 +130,31 @@ export function arrive(place: Place, keepScreens = false) {
   state.at = place;
   const byDay = ['morning', 'day'].includes(picked()) && !(state.scene && state.bulbOn !== false);
   const deskWork = place === 'boomi' || (place === 'hero' && (byDay || state.scene === 'Boomi'));
-  show('monitor', deskWork ? 1 : 0);
   if (place === 'hero') {
     // by day the big screen shows work, after dark it shows the game
     const spot = $('.spot[data-at=monitor]');
-    spot.dataset.stop = byDay ? 'boomi' : 'veldora';
+    spot.dataset.stop = byDay ? 'boomi' : 'lg-tv-os';
+    spot.dataset.pick = byDay ? '' : 'veldora';
     $('span', spot).textContent = byDay ? 'Boomi' : 'Veldora';
   }
   show('phone', darkPhone() && place !== 'paisa-pulse' ? 3 : 0);
   if (keepScreens) return;
 
-  show('bike', place === 'motoplay' ? 1 : 0);
+  show('monitor', deskWork ? 1 : 0);
+  show('bike', 0);
   show(
     'frame',
-    ({ frame: 1, 'room-lights': 3, veldora: 4, contact: 5 } as Partial<Record<Place, number>>)[place] ?? 0,
+    ({ frame: 1, 'room-lights': 3, 'lg-tv-os': 4, contact: 5 } as Partial<Record<Place, number>>)[place] ?? 0,
   );
-  for (const s of $$('.switch')) slide(s, $('button', s));
+  // every switch starts at its first choice, unless you came for the other project on that device
+  for (const s of $$('.switch, .duo')) {
+    const here = s.closest<HTMLElement>('.stop')!.dataset.stop === place;
+    const wanted = here && state.wanted && $$(`[data-pick="${state.wanted}"]`, s)[0];
+    const b = wanted || $('button', s);
+    choose(s, b);
+    if (here && s.classList.contains('duo')) present(s, b);
+  }
+  state.wanted = '';
   if (state.renderer) {
     CLOSE[place].forEach((name) => state.renderer!.closeUp(name));
     state.renderer.trim([...CLOSE[place], ...state.closeUps]);
@@ -330,6 +342,7 @@ function loop(ms: number) {
   setInk(linking.on ? 'light' : goal.ink);
   moving = fadeLight(goal, dt) || moving;
   moving = fadeScreens(dt) || moving;
+  printing();
   moving = renderer.isFadingIn(state.closeUps) || linking.on || moving;
 
   // a colour scene on its own drifts slowly: half the frames are plenty
@@ -359,6 +372,7 @@ function loop(ms: number) {
       state.now,
     );
     placeSpots();
+    placeCable(state.at === 'trading-bot' && !linking.on && !state.flight, project);
     if (linking.on) drawWires();
     if (moving && wasMoving) pace.note(gap);
     if (pace.hopeless) return photos();
@@ -529,6 +543,7 @@ export function follow() {
   const behind = (line: number) => line > marks.wall[0] && line < marks.wall[1];
   mark('data-dock', behind(y + innerHeight - 50) ? 'wall' : 'room');
   mark('data-top', behind(y + 30) ? 'wall' : 'room');
+  for (const { card, gone } of marks.cards) card.toggleAttribute('data-gone', y > gone);
   let key = '';
   for (const t of marks.tabs) if (y + win.height * 0.45 >= t.y) key = t.key;
   highlight(root.dataset.panelState ? 'projects' : key);
@@ -541,7 +556,24 @@ function slide(group: HTMLElement, to: HTMLElement) {
   if (!to.offsetWidth) return;
   const thumb = $('i', group);
   thumb.style.width = `${to.offsetWidth}px`;
-  thumb.style.transform = `translateX(${to.offsetLeft}px)`;
+  thumb.style.height = `${to.offsetHeight}px`;
+  thumb.style.transform = `translate(${to.offsetLeft}px, ${to.offsetTop}px)`;
+}
+
+/** Presses a button of a switch. Where two projects share a device, the card follows along. */
+function choose(group: HTMLElement, to: HTMLElement) {
+  slide(group, to);
+  const id = to.dataset.pick;
+  if (!id) return;
+  for (const part of $$('[data-for]', group.closest<HTMLElement>('.card')!))
+    part.hidden = part.dataset.for !== id;
+}
+
+/** Puts what a button stands for on its device. */
+function present(group: HTMLElement, button: HTMLElement) {
+  const layer = Number(button.dataset.layer);
+  show(group.dataset.device as Device, layer);
+  if (group.dataset.device === 'monitor' && layer === TERMINAL) playTerminal();
 }
 
 /* ---------- browsers without WebGL, and very slow ones: the same room as photographs ---------- */
@@ -557,7 +589,8 @@ function photos() {
     const side = win.width / win.height < 0.95 ? 'p' : 'l';
     setInk(at === 'foot' ? 'light' : DAY[HOUR[at] ?? picked()].ink);
     if (at === 'hero' || at === 'foot') root.dataset.light = at === 'foot' ? 'evening' : picked();
-    const address = at === 'hero' || at === 'foot' ? '' : file(`room/still-${side}-${at}.webp`);
+    const shared = $$(`.stop[data-stop="${at}"] [data-pick][aria-pressed=true]`)[0]?.dataset.pick;
+    const address = at === 'hero' || at === 'foot' ? '' : file(`room/still-${side}-${shared ?? at}.webp`);
     if (address === shown) return;
     shown = address;
     if (!address) {
@@ -582,7 +615,7 @@ function photos() {
   };
   addEventListener('scroll', turn, { passive: true });
   addEventListener('resize', turn);
-  for (const b of $$('.chip[data-light]')) b.addEventListener('click', turn);
+  for (const b of $$('.chip[data-light], .duo button')) b.addEventListener('click', turn);
   turn();
   refreshNote();
 }
@@ -623,7 +656,7 @@ function listen() {
     follow();
     current = '';
     follow();
-    for (const s of $$('.switch')) slide(s, $('[aria-pressed=true]', s) ?? $('button', s));
+    for (const s of $$('.switch, .duo')) slide(s, $('[aria-pressed=true]', s) ?? $('button', s));
     state.redraw = true;
   };
   addEventListener('resize', relayout);
@@ -656,14 +689,20 @@ function listen() {
     state.bulbOn = state.bulbOn === false;
     sync();
   });
-  for (const s of $$('.switch'))
+  for (const s of $$('.switch, .duo'))
     s.addEventListener('click', (e) => {
       const b = (e.target as Element).closest('button');
-      if (!b) return;
-      slide(s, b);
-      show(s.dataset.device as Device, Number(b.dataset.layer));
+      if (!b || b.getAttribute('aria-pressed') === 'true') return;
+      choose(s, b);
+      present(s, b);
+      measure(true); // the card may have grown
+      if (state.at === 'trading-bot') sendPulse();
     });
-  for (const s of $$('.spot[data-stop]')) s.addEventListener('click', () => go(`stop-${s.dataset.stop}`));
+  for (const s of $$('.spot[data-stop]'))
+    s.addEventListener('click', () => {
+      state.wanted = s.dataset.pick ?? '';
+      go(`stop-${s.dataset.stop}`);
+    });
   for (const b of $$('[data-connect]')) b.addEventListener('click', () => connect(state.at));
   bulbToHold();
 
@@ -688,7 +727,7 @@ const phoneScreens = ['home-light', 'add-light', 'activity-light', 'home-dark', 
 export async function startRoom() {
   measure(true);
   follow();
-  for (const s of $$('.switch')) slide(s, $('button', s));
+  for (const s of $$('.switch, .duo')) slide(s, $('button', s));
   setUpWires({
     project,
     sync,
@@ -707,7 +746,7 @@ export async function startRoom() {
       photos();
     });
     const small = Math.min(innerWidth, innerHeight) < 700;
-    renderer.keep = small ? 3 : 5;
+    renderer.keep = small ? 3 : 6;
     const fonts = [
       '400 40px "Instrument Serif"',
       '500 40px "Inter display"',
@@ -728,12 +767,17 @@ export async function startRoom() {
         phoneScreens.map((n) => `shots/paisa-${n}.webp`),
         [603, 1311],
       ),
-      renderer.loadScreen('bike', ['shots/moto-ready.webp', 'shots/moto-connected.webp'], [1080, 607]),
-      renderer.loadScreen('monitor', ['screens/monitor.webp', null], [2048, 864]),
+      renderer.loadScreen('bike', ['shots/moto-ready.webp', 'shots/moto-connected.webp', null], [1080, 607]),
+      renderer.loadScreen(
+        'monitor',
+        ['screens/monitor.webp', null, null, null, null],
+        small ? [1536, 648] : [2048, 864],
+      ),
     ]);
     state.renderer = renderer;
     refreshDisplay();
     paintDesk(0);
+    fillTerminal();
     measure(true);
     follow();
     const here = whereabouts();
@@ -751,8 +795,19 @@ export async function startRoom() {
     // then, quietly: the rest of the room, and the close-ups of the first stops
     await (win.portrait ? renderer.loadWide(true) : renderer.loadTall());
     state.redraw = true;
-    const next: CloseUp[] = small ? ['frame', 'phone'] : ['frame', 'phone', 'bike', 'bulb', 'monitor'];
-    for (const name of next) await renderer.closeUp(name).ready;
+    const late: [Device, number, string][] = [
+      ['monitor', 3, 'screens/desk'],
+      ['bike', 2, 'shots/rtx-row'],
+      ['monitor', 2, 'screens/tv-night'],
+    ];
+    const first: CloseUp[] = small ? ['frame'] : ['frame', 'monitor', 'pi'];
+    for (const name of first) await renderer.closeUp(name).ready;
+    for (const [device, layer, name] of late) {
+      await renderer.addScreen(device, layer, `${name}.webp`);
+      state.redraw = true;
+    }
+    const then: CloseUp[] = small ? ['phone'] : ['phone', 'bike', 'bulb'];
+    for (const name of then) await renderer.closeUp(name).ready;
   } catch (problem) {
     console.warn('The live room could not start, showing photographs instead.', problem);
     photos();

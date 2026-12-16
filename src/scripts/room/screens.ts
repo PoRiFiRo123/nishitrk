@@ -369,3 +369,38 @@ export function drawFlow(done: number, running: boolean, tall: boolean) {
   pen.restore();
   return desk;
 }
+
+/* ---------- the ultrawide: a terminal ---------- */
+
+const [terminal, terminalPen] = sheet(2048, 864);
+
+/** Draws the last lines that fit; tall screens get larger letters. The last line can be half typed. */
+export function drawTerminal(lines: string[], tall: boolean) {
+  const pen = terminalPen;
+  const size = tall ? 54 : 36;
+  const step = tall ? 76 : 53;
+  const edge = tall ? 64 : 60;
+  const wide = Math.floor((2048 - 2 * edge) / (size * 0.6));
+  const rows: { text: string; first: boolean; of: string }[] = [];
+  for (const line of lines)
+    for (let at = 0; at === 0 || at < line.length; at += wide)
+      rows.push({ text: line.slice(at, at + wide), first: at === 0, of: line });
+  const room = Math.floor((864 - 1.4 * edge) / step);
+  pen.fillStyle = '#0c1211';
+  pen.fillRect(0, 0, 2048, 864);
+  pen.textBaseline = 'alphabetic';
+  let y = edge + size * 0.62;
+  for (const { text, first, of } of rows.slice(-room)) {
+    const typed = of.startsWith('$');
+    const stamp = first ? (text.match(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/)?.[0] ?? '') : '';
+    let x = edge;
+    if (first && typed) x += write(pen, '$', x, y, { font: mono(size), fill: '#58e0a4' });
+    if (stamp) x += write(pen, stamp, x, y, { font: mono(size), fill: '#7d918d' });
+    write(pen, text.slice(first && typed ? 1 : stamp.length), x, y, {
+      font: mono(size),
+      fill: /^\s+\d+%/.test(of) ? '#58e0a4' : typed ? '#ffffff' : '#d3ddda',
+    });
+    y += step;
+  }
+  return terminal;
+}

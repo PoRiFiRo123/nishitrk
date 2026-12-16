@@ -40,6 +40,8 @@ export const state = {
     ScreenState
   >,
   closeUps: [] as CloseUp[],
+  /** The project to show first at the next stop, when two share a device there. */
+  wanted: '',
 };
 
 /** Fades a device to another of its pictures. */

@@ -1,0 +1,13 @@
+$ python3 auto.py
+2026-12-16 11:18:04 iPhone at 192.168.1.23, pairing port 49152
+2026-12-16 11:18:05 new build: downloading build-60
+2026-12-16 11:18:31 Installing on iPhone, iOS 27.1
+Copying to the iPhone over the Wi-Fi tunnel (try 1)…
+  0%
+  20%
+  40%
+  60%
+  80%
+  100%
+Installed.
+2026-12-16 11:18:32 message (telegram): ✅ Paisa Pulse build-60 installed. Good until Wed 23 Dec.

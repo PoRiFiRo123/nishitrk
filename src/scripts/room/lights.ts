@@ -56,8 +56,8 @@ const setting = (m: Partial<Mix> & Pick<Mix, 'ink' | 'minute'>): Mix => ({
   ...m,
 });
 
-/** The room through the day, plus `work`, mid-morning at the desk. */
-export const DAY: Record<Light | 'work', Mix> = {
+/** The room through the day, plus `work`, mid-morning at the desk, and `market`, while it is open. */
+export const DAY: Record<Light | 'work' | 'market', Mix> = {
   morning: setting({
     sky: colour('#e8f0ff', 0.92),
     sun: colour('#ffe9cb', 2.2),
@@ -73,6 +73,15 @@ export const DAY: Record<Light | 'work', Mix> = {
     glow: 0.5,
     contrast: 0.08,
     minute: 600,
+  }),
+  market: setting({
+    sky: colour('#e9f1ff', 1.04),
+    sun: colour('#fff0d8', 2.1),
+    exposure: 1.02,
+    ink: 'dark',
+    glow: 0.5,
+    contrast: 0.12,
+    minute: 678,
   }),
   day: setting({
     sky: colour('#eef4ff', 1.2),

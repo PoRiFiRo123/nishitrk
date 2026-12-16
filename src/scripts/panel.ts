@@ -9,6 +9,7 @@ const panel = $('.panel');
 const box = $('.panel__box');
 const stage = $('.panel__view');
 const apps = $('.apps');
+const rail = $('ul', apps);
 const links = $$<HTMLAnchorElement>('[data-project]', apps);
 const arrows = $$<HTMLButtonElement>('.panel__arrows button');
 const ids = links.map((a) => a.dataset.project!);
@@ -16,7 +17,7 @@ const nameOf = (id: string) => links[ids.indexOf(id)].textContent!.trim();
 
 /** True on /projects and /projects/<name>, where the panel is the page. */
 const ownPage = panel.hasAttribute('data-own-page');
-/** Tall screens show the list as a sheet of icons, then line the icons up under the project. */
+/** Tall screens show the list as a sheet of icons, then as a strip under the project. */
 const tall = matchMedia('(max-aspect-ratio: 9/10), (max-width: 760px)');
 
 const OUT = 'cubic-bezier(.23,1,.32,1)';
@@ -103,42 +104,83 @@ for (const b of arrows)
 
 /* ---------- the list ---------- */
 
-function pick(id: string) {
+function pick(id: string, smooth = true) {
   for (const a of links) {
     if (a.dataset.project === id) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   const a = links[ids.indexOf(id)];
-  if (!a || tall.matches) return;
+  if (!a) return;
+  if (tall.matches) return bring(id, smooth);
   const pill = $('.apps__on');
-  const top = a.getBoundingClientRect().top - apps.getBoundingClientRect().top + apps.scrollTop;
+  const to = a.getBoundingClientRect();
+  const from = apps.getBoundingClientRect();
+  pill.style.width = `${a.offsetWidth}px`;
   pill.style.height = `${a.offsetHeight}px`;
-  pill.style.transform = `translateY(${top}px)`;
+  pill.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top + apps.scrollTop}px)`;
   apps.setAttribute('data-ready', '');
   a.scrollIntoView({ block: 'nearest' });
 }
 
-/** Icons glide from where they were to where the new layout puts them. */
-function glide(change: () => void) {
-  const icons = links.map((a) => $('img', a));
-  const before = icons.map((i) => i.getBoundingClientRect());
-  change();
-  if (calm.matches) return;
-  icons.forEach((icon, i) => {
-    const from = before[i];
-    const to = icon.getBoundingClientRect();
-    if (!from.width || !to.width) return;
-    const settled = getComputedStyle(icon).transform;
-    icon.animate(
-      [
-        {
-          transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.bottom - to.bottom}px) scale(${(from.width / to.width) * (settled === 'none' ? 1 : new DOMMatrix(settled).a)})`,
-        },
-        { transform: settled },
-      ],
-      { duration: 420, easing: OUT },
-    );
+/* ---------- the strip of icons on tall screens: its middle is the project on show ---------- */
+
+/** Set while the strip moves by itself, so it doesn't pick what it passes. */
+let heading = '';
+let picking: ReturnType<typeof setTimeout> | undefined;
+
+const onStrip = () => route.at === 'one' && tall.matches;
+const middleOf = (i: number) => {
+  const li = links[i].parentElement!;
+  return li.offsetLeft + li.offsetWidth / 2 - rail.offsetLeft - rail.clientWidth / 2;
+};
+
+/** Icons grow towards the middle. */
+function swell() {
+  if (!onStrip()) return;
+  const step = links[0].parentElement!.offsetWidth;
+  const first = middleOf(0);
+  links.forEach((a, i) => {
+    const d = (first + i * step - rail.scrollLeft) / step;
+    $('img', a).style.setProperty('--near', (1 + 0.3 * Math.exp(-d * d * 1.1)).toFixed(3));
   });
+}
+
+/** Brings a project to the middle. */
+function bring(id: string, smooth: boolean) {
+  if (!onStrip()) return;
+  const left = middleOf(ids.indexOf(id));
+  if (Math.abs(rail.scrollLeft - left) < 2) return swell();
+  heading = id;
+  rail.scrollTo({ left, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });
+  swell();
+}
+
+function leafThrough() {
+  const nearest = () => {
+    const step = links[0].parentElement!.offsetWidth;
+    return ids[clamp(Math.round((rail.scrollLeft - middleOf(0)) / step), 0, ids.length - 1)];
+  };
+  rail.addEventListener(
+    'scroll',
+    () => {
+      if (!onStrip()) return;
+      swell();
+      const id = nearest();
+      if (heading) {
+        if (Math.abs(rail.scrollLeft - middleOf(ids.indexOf(heading))) < 2) heading = '';
+        return;
+      }
+      clearTimeout(picking);
+      if (route.at !== 'one' || id === route.id) return;
+      // a quick flick passes many projects: wait until it slows down
+      picking = setTimeout(() => onStrip() && !heading && openPanel({ at: 'one', id }), 60);
+    },
+    { passive: true },
+  );
+  // a finger on the strip takes over from any movement of its own
+  for (const touch of ['pointerdown', 'touchstart', 'wheel'] as const)
+    rail.addEventListener(touch, () => (heading = ''), { passive: true });
+  rail.addEventListener('dragstart', (e) => e.preventDefault());
 }
 
 /* ---------- opening, switching, closing ---------- */
@@ -170,12 +212,11 @@ function apply(next: Route, animate = true, retitle = true) {
     root.dataset.panelState = route.at;
     root.toggleAttribute('data-panel-open', true);
   };
-  if (!opening && was.at !== route.at && tall.matches && animate) glide(change);
-  else change();
+  change();
 
   if (id) {
     present(id, animate && was.at === 'one');
-    pick(id);
+    pick(id, was.at === 'one');
   } else for (const a of links) a.removeAttribute('aria-current');
   panel.setAttribute('data-live', '');
   if (retitle) title();
@@ -205,6 +246,29 @@ function apply(next: Route, animate = true, retitle = true) {
         { clipPath: 'inset(0 0 0 0 round 0px)' },
       ],
       { duration: 400, easing: OUT },
+    );
+    apps.animate(
+      [
+        { transform: 'translateY(96px)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      {
+        duration: 380,
+        delay: 70,
+        easing: OUT,
+        fill: 'backwards',
+      },
+    );
+  } else if (was.at === 'one' && route.at === 'all' && animate && tall.matches && !calm.matches) {
+    box.animate(
+      [
+        { transform: 'translateY(44px)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      {
+        duration: 280,
+        easing: OUT,
+      },
     );
   }
 }
@@ -282,50 +346,10 @@ function preload() {
   later(() => {
     for (const id of ids) {
       if (id === shown) continue;
-      const image = $<HTMLImageElement>('img', viewOf(id));
-      new Image().src = image.getAttribute('src')!;
+      const [image] = $$<HTMLImageElement>('img', viewOf(id));
+      if (image) new Image().src = image.getAttribute('src')!;
     }
   });
-}
-
-/* ---------- sliding a finger along the icons ---------- */
-
-function slideAlong() {
-  let holding = false;
-  const at = (e: PointerEvent) => {
-    const r = apps.getBoundingClientRect();
-    return (clamp((e.clientX - r.left - 6) / (r.width - 12), 0, 0.999) * ids.length) | 0;
-  };
-  const swell = (e: PointerEvent | null) => {
-    links.forEach((a) => {
-      if (!e) return a.style.removeProperty('--near');
-      const r = a.getBoundingClientRect();
-      const d = (e.clientX - r.left - r.width / 2) / r.width;
-      a.style.setProperty('--near', (1 + 0.62 * Math.exp((-d * d) / 1.6)).toFixed(3));
-    });
-  };
-  const choose = (e: PointerEvent) => {
-    const id = ids[at(e)];
-    if (route.at === 'one' && route.id !== id) openPanel({ at: 'one', id });
-  };
-  apps.addEventListener('dragstart', (e) => e.preventDefault());
-  apps.addEventListener('pointerdown', (e) => {
-    if (route.at !== 'one' || !tall.matches) return;
-    holding = true;
-    apps.setPointerCapture(e.pointerId);
-    swell(e);
-    choose(e);
-  });
-  apps.addEventListener('pointermove', (e) => {
-    if (!holding) return;
-    swell(e);
-    choose(e);
-  });
-  for (const end of ['pointerup', 'pointercancel'] as const)
-    apps.addEventListener(end, () => {
-      holding = false;
-      swell(null);
-    });
 }
 
 /* ---------- start ---------- */
@@ -340,7 +364,6 @@ export function startPanel(h: Hooks = {}) {
     if (!link) return;
     if (link.dataset.project) {
       e.preventDefault();
-      // on the icon rail the finger already picked it
       if (route.at === 'one' && route.id === link.dataset.project) return;
       openPanel({ at: 'one', id: link.dataset.project }, link);
     } else if (link.hasAttribute('data-open-projects')) {
@@ -362,7 +385,10 @@ export function startPanel(h: Hooks = {}) {
     // nothing in particular has the focus: start from the project on show
     if (i < 0 && on !== box && on !== document.body) return;
     if (i < 0 && route.at === 'one') i = ids.indexOf(route.id);
-    const across = route.at === 'all' ? 3 : 1;
+    // up and down go a row at a time, wherever the icons stand in a grid
+    const { offsetTop } = links[0];
+    const row = links.filter((a) => a.offsetTop === offsetTop).length;
+    const across = row < links.length ? row : 1;
     const by = { ArrowDown: across, ArrowUp: -across, ArrowRight: 1, ArrowLeft: -1 }[e.key];
     const to =
       e.key === 'Home'
@@ -403,12 +429,12 @@ export function startPanel(h: Hooks = {}) {
   const reshape = () => {
     if (route.at === 'closed') return;
     if (route.at === 'all' && !tall.matches) apply({ at: 'one', id: ids[0] }, false);
-    if (route.at === 'one') pick(route.id);
+    if (route.at === 'one') pick(route.id, false);
     refreshArrows();
   };
   addEventListener('resize', reshape);
   document.fonts.ready.then(reshape);
-  slideAlong();
+  leafThrough();
 
   const here = currentRoute();
   if (here.at !== 'closed') {

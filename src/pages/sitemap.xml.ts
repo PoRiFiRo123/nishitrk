@@ -1,4 +1,4 @@
-import { projects } from '../content/projects';
+import { pictures, projects } from '../content/projects';
 import { address } from '../lib/search';
 
 /** Every page, with its pictures, for search engines. */
@@ -7,7 +7,7 @@ export const GET = () => {
   const pages = [
     { path: '/', images: ['og/home.jpg'] },
     { path: '/projects', images: [] },
-    ...projects.map((p) => ({ path: `/projects/${p.id}`, images: p.screens.map((s) => `${s.src}.webp`) })),
+    ...projects.map((p) => ({ path: `/projects/${p.id}`, images: pictures(p) })),
   ];
   const body = pages
     .map(

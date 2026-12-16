@@ -8,7 +8,16 @@ import { $, $$, clamp, mix, root, smooth } from '../dom';
 import type { CloseUp, Rect } from './gl';
 
 export type Place =
-  'hero' | 'frame' | 'boomi' | 'paisa-pulse' | 'motoplay' | 'room-lights' | 'veldora' | 'contact' | 'foot';
+  | 'hero'
+  | 'frame'
+  | 'boomi'
+  | 'trading-bot'
+  | 'paisa-pulse'
+  | 'motoplay'
+  | 'room-lights'
+  | 'lg-tv-os'
+  | 'contact'
+  | 'foot';
 
 const { hot } = room;
 const centre = (r: number[]): [number, number] => [(r[0] + r[1]) / 2, (r[2] + r[3]) / 2];
@@ -16,7 +25,16 @@ const centre = (r: number[]): [number, number] => [(r[0] + r[1]) / 2, (r[2] + r[
 /** The window, in pixels. `height` leaves out the address bar; `canvas` is the height without it. */
 export const win = { width: 0, height: 0, canvas: 0, safeTop: 0, portrait: false };
 /** How much of the width the cards take, and how far the first screen's picture moves down. */
-const room4 = { card: 0.35, note: 0.62, desk: 0.64, lift: 0 };
+const room4 = {
+  card: 0.35,
+  note: 0.62,
+  desk: 0.64,
+  lift: 0,
+  /** Top of the dock, in pixels. */
+  dock: 800,
+  /** Where each card starts on a tall screen, in pixels from the top. */
+  cards: {} as Partial<Record<Place, number>>,
+};
 
 const aspect = () => win.width / win.height;
 const below = () => (win.safeTop / win.height) * 0.55;
@@ -49,6 +67,30 @@ function look(
     hh: h / 2,
   };
 }
+/**
+ * A view that stands a piece of the wall between two lines of the window, `top` and `bottom` in
+ * pixels: `low` and `high` are its edges in metres, `x` its middle, which comes at `at` (0 to 1).
+ * It never shows less than `w` metres across.
+ */
+function standing(
+  x: number,
+  at: number,
+  [low, high]: [number, number],
+  [top, bottom]: [number, number],
+  w: number,
+): Rect {
+  const scale = Math.max(Math.min(win.width / w, (bottom - top) / (high - low)), win.width / 3.56); // pixels per metre
+  const hw = win.width / 2 / scale;
+  const hh = win.height / 2 / scale;
+  return { x: clamp(x - (at - 0.5) * 2 * hw, -1.79 + hw, 1.79 - hw), z: low + bottom / scale - hh, hw, hh };
+}
+/** The lines a tall screen leaves free: under the top line, and above the card of a stop. */
+const free = (stop: Place, extra = 0): [number, number] => [
+  win.safeTop + 58 + extra,
+  (room4.cards[stop] ?? win.height * 0.6) - 20,
+];
+/** Room for the label over the Raspberry Pi. */
+const LABEL = 42;
 const beside = (x: number) => Math.max(x, (room4.card + 1) / 2);
 const fit = (w: number, h: number, device: number, share: number, free: number) =>
   Math.max(Math.min(w, h * aspect()), device / (share * free));
@@ -60,7 +102,18 @@ const VIEWS: Record<Place, () => Rect> = {
       ? look(centre(hot.frame), [0.5, 0.31 + below()], { w: 0.45 })
       : look(centre(hot.frame), [beside(0.66), 0.47], { w: fit(0.92, 0.62, 0.37, 0.86, 1 - room4.card) }),
   boomi: () =>
-    win.portrait ? look(centre(hot.monitor), [0.5, 0.3 + below()], { w: room4.desk }) : VIEWS.veldora(),
+    win.portrait ? look(centre(hot.monitor), [0.5, 0.3 + below()], { w: room4.desk }) : VIEWS['lg-tv-os'](),
+  // the Raspberry Pi on its shelf, and the ultrawide below that shows what it runs
+  'trading-bot': () =>
+    win.portrait
+      ? standing(1.008, 0.5, [0.782, 1.64], free('trading-bot', LABEL), 0.83)
+      : standing(
+          1.01,
+          beside(0.67),
+          [0.775, 1.64],
+          [win.safeTop + 48 + LABEL, room4.dock - 12],
+          0.84 / (0.95 * (1 - room4.card)),
+        ),
   'paisa-pulse': () =>
     win.portrait
       ? look(centre(hot.phone), [0.5, 0.33 + below()], { h: 0.5 + below() * 0.5 })
@@ -73,9 +126,9 @@ const VIEWS: Record<Place, () => Rect> = {
     win.portrait
       ? look([0.3, 1.98], [0.56, 0.24 + below()], { w: 0.82 })
       : look([0.4, 2], [beside(0.67), 0.24], { w: 1.9, maxH: 1.25 }),
-  veldora: () =>
+  'lg-tv-os': () =>
     win.portrait
-      ? look(centre(hot.monitor), [0.5, 0.33 + below()], { w: 0.68 })
+      ? standing(1.012, 0.5, [0.782, 1.2], free('lg-tv-os'), 0.8)
       : look(centre(hot.monitor), [beside(0.67), 0.46], { w: fit(1.36, 0.9, 0.84, 0.95, 1 - room4.card) }),
   contact: () =>
     win.portrait
@@ -91,11 +144,12 @@ export const viewOf = (place: Place) => VIEWS[place]();
 export const CLOSE: Record<Place, CloseUp[]> = {
   hero: [],
   frame: ['frame'],
-  boomi: ['monitor', 'frame'],
+  boomi: ['monitor', 'pi'],
+  'trading-bot': ['pi', 'monitor'],
   'paisa-pulse': ['phone', 'bike'],
   motoplay: ['bike', 'phone'],
   'room-lights': ['bulb', 'frame'],
-  veldora: ['monitor'],
+  'lg-tv-os': ['monitor'],
   contact: ['frame'],
   foot: [],
 };
@@ -110,6 +164,8 @@ export const marks = {
   contact: 0,
   foot: 0,
   tabs: [] as { key: string; y: number }[],
+  /** How far to scroll before a card on its way out reaches the top line. */
+  cards: [] as { card: HTMLElement; gone: number }[],
 };
 
 /** Where the note card sits best, measured from the top of its section. */
@@ -139,6 +195,7 @@ export function measure(force = false) {
     const taken = $('.card', pin).offsetHeight + parseFloat(getComputedStyle(pin).paddingBottom) - 6;
     room4.desk = clamp(((0.486 * win.height) / taken) * aspect(), 0.5, 0.95);
   }
+  room4.dock = $('.dock').getBoundingClientRect().top;
   room4.lift = 0;
   if (win.portrait) {
     const copy = $('.hero__copy');
@@ -146,12 +203,19 @@ export function measure(force = false) {
   }
   root.style.setProperty('--drop', `${((room4.lift / 2.08) * win.height).toFixed(1)}px`);
 
+  const line = $('.bar').offsetHeight - 10;
   marks.stops = [{ y: 0, place: 'hero' }];
-  for (const stop of $$('.stop'))
-    marks.stops.push({
-      y: top(stop) + (stop.offsetHeight - win.height) / 2,
-      place: stop.dataset.stop as Place,
-    });
+  marks.cards = [];
+  for (const stop of $$('.stop')) {
+    const place = stop.dataset.stop as Place;
+    marks.stops.push({ y: top(stop) + (stop.offsetHeight - win.height) / 2, place });
+    const pin = $('.stop__pin', stop);
+    const card = $('.card', pin);
+    const rest = win.height - parseFloat(getComputedStyle(pin).paddingBottom) - card.offsetHeight;
+    room4.cards[place] = rest;
+    const leaves = top(stop) + stop.offsetHeight - win.height;
+    marks.cards.push({ card, gone: leaves + Math.max(40, rest - line) });
+  }
   const sheet = $('.sheet');
   const contact = $('#contact');
   marks.wall = [top(sheet), top(sheet) + sheet.offsetHeight];
@@ -174,7 +238,7 @@ export function between(from: Rect, to: Rect, t: number): Rect {
   const a = aspect();
   const c = { x: mix(from.x, to.x, t), z: mix(from.z, to.z, t), hw, hh: hw / a };
   c.x = clamp(c.x, -1.8 + hw, 1.8 - hw);
-  const low = 0.29;
+  const low = Math.min(0.29, from.z - from.hh, to.z - to.hh);
   const high = a < 1 ? 2.58 : 2.34;
   if (c.hh * 2 < high - low) c.z = clamp(c.z, low + c.hh, high - c.hh);
   return c;

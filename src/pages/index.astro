@@ -25,6 +25,16 @@ const title = `${me.name}, ${me.role} in ${me.city}`;
   <canvas id="room" aria-hidden="true"></canvas>
   <svg class="wires" aria-hidden="true"></svg>
   <div class="wires__tags" aria-hidden="true"></div>
+  <div class="cable" aria-hidden="true">
+    <svg>
+      <path class="glow" pathLength="1" />
+      <path class="wire" pathLength="1" />
+      <path class="pulse" pathLength="1" />
+      <circle class="port" r="5" />
+      <circle class="port" r="5" />
+    </svg>
+    <span class="glass">Raspberry Pi</span>
+  </div>
   <header class="bar">
     <a href="#top">{me.name}</a>
     <p>

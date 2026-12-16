@@ -7,6 +7,11 @@
   font-stretch: 100% 108%;
   font-display: swap;
 }
+@font-face {
+  font-family: 'DM Mono';
+  src: url(/fonts/dm-mono.woff2) format('woff2');
+  font-display: swap;
+}
 /* Stands in until Anek arrives, stretched to the same width so nothing moves. */
 @font-face {
   font-family: 'Anek stand-in';

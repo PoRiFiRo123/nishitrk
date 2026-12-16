@@ -8,16 +8,23 @@ interface Props {
 }
 const { screen, alt, eager = false } = Astro.props;
 // the real size of the file, so the page never jumps while it loads
-const { width, height } = await sharp(`public/${screen.src}.webp`).metadata();
+const { width, height } =
+  screen.on === 'terminal' ? { width: 16, height: 10 } : await sharp(`public/${screen.src}.webp`).metadata();
 ---
 
 <div class:list={['device', `device--${screen.on}`]} style={`--ratio:${(width / height).toFixed(4)}`}>
-  <img
-    src={`/${screen.src}.webp`}
-    width={width}
-    height={height}
-    alt={alt}
-    loading={eager ? 'eager' : 'lazy'}
-    decoding="async"
-  />
+  {screen.on === 'terminal' ? (
+    <pre role="img" aria-label={alt}>{screen.text.trim().split('\n').map((line) => (
+      <span class:list={[line.startsWith('$ ') && 'typed']}>{line}</span>
+    ))}</pre>
+  ) : (
+    <img
+      src={`/${screen.src}.webp`}
+      width={width}
+      height={height}
+      alt={alt}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  )}
 </div>

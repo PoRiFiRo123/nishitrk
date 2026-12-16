@@ -35,10 +35,17 @@ After changing your name or job title, run `npm run pictures share` so the share
 1. Save its icon as `public/icons/<id>.webp`, square, 256 by 256.
 2. Save its screenshots as WebP in `public/shots/`.
 3. Add an entry to `src/content/projects.ts`. `on` picks the frame drawn around a screenshot:
-   `phone`, `android`, `display` or `browser`.
+   `phone`, `android`, `display` or `browser`. A program without a screen can show `terminal`
+   text instead, from a file in `src/content/terminal/`. `builtOn` links the open-source project
+   yours grew out of.
 4. Run `npm run pictures share` for its share card. This needs Google Chrome on your computer.
 
 The panel, the project's page, the sitemap and the search data all follow from that entry.
+
+To put a project in the room as well, add it to `tour` in the same file. Two projects can share a
+device, such as the ultrawide: give the stop an `also`, say in `src/components/Tour.astro` which
+layer of the screen belongs to each, and load the pictures for those layers at the end of
+`src/scripts/room/room.ts`. Then run `npm run pictures stops`.
 
 ## Put it online
 

@@ -2,12 +2,14 @@
 /* The projects that don't stand in the room hang on the wall after it. */
 import { project } from '../content/projects';
 const hang = [
+  { id: 'nutriio', src: 'shots/nutriio-shop', w: 1200, h: 750 },
+  { id: 'nexus', src: 'shots/nexus-events', w: 1200, h: 750 },
   { id: 'sticker-port', src: 'shots/stickers-pack', w: 603, h: 1311, tall: true },
-  { id: 'prodoscore', src: 'shots/prodo-home', w: 1200, h: 750 },
-  { id: 'gitread', src: 'shots/gitread-editor', w: 1200, h: 750 },
   { id: 'riflesim', src: 'shots/rifle-dash', w: 1200, h: 750 },
+  { id: 'gitread', src: 'shots/gitread-editor', w: 1200, h: 750 },
+  { id: 'prodoscore', src: 'shots/prodo-home', w: 1200, h: 750 },
 ];
-const rows = [hang.slice(0, 2), hang.slice(2)];
+const rows = [hang.slice(0, 2), hang.slice(2, 4), hang.slice(4)];
 ---
 
 <section class="part" id="more">
@@ -18,8 +20,8 @@ const rows = [hang.slice(0, 2), hang.slice(2)];
     </a>
   </div>
   <div class="wall">
-    {rows.map((row, i) => (
-      <div class:list={['wall__row', i === 0 && 'wall__row--mixed']}>
+    {rows.map((row) => (
+      <div class:list={['wall__row', row.some((r) => r.tall) && 'wall__row--mixed']}>
         {row.map(({ id, src, w, h, tall }) => {
           const p = project(id);
           return (

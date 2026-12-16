@@ -3,12 +3,18 @@ import { me } from '../content/me';
 import { project, tour } from '../content/projects';
 import Icon from './Icon.astro';
 
-const next = (i: number) => (tour[i + 1] ? `stop-${tour[i + 1]}` : 'more');
+const next = (i: number) => (tour[i + 1] ? `stop-${tour[i + 1].id}` : 'more');
 const nextName = (i: number) => {
-  const id = tour[i + 1];
-  return !id ? 'More projects' : id === 'boomi' ? 'Boomi' : project(id).name;
+  const stop = tour[i + 1];
+  return !stop ? 'More projects' : stop.id === 'boomi' ? 'Boomi' : project(stop.id).name;
 };
 
+/** Two projects on one device: which device, and the layer of its screen that belongs to each. */
+const shared: Record<string, { device: string; layers: [number, number] }> = {
+  'trading-bot': { device: 'monitor', layers: [3, 4] },
+  motoplay: { device: 'bike', layers: [1, 2] },
+  'lg-tv-os': { device: 'monitor', layers: [2, 0] },
+};
 /** Switches that change what a device in the room shows: label and layer of its screen. */
 const switches: Record<string, { device: string; label: string; options: [string, number][] }> = {
   frame: {
@@ -30,14 +36,6 @@ const switches: Record<string, { device: string; label: string; options: [string
       ['Activity', 2],
     ],
   },
-  motoplay: {
-    device: 'bike',
-    label: 'What the bike phone shows',
-    options: [
-      ['Connected', 1],
-      ['Ready', 0],
-    ],
-  },
 };
 const scenes = [
   ['Ocean', 'linear-gradient(160deg,#0b6bd8,#12c5b8)'],
@@ -50,7 +48,7 @@ const scenes = [
 ---
 
 <section id="tour" aria-label="A walk through the room">
-  {tour.map((id, i) => {
+  {tour.map(({ id, also }, i) => {
     if (id === 'boomi')
       return (
         <article class="stop stop--boomi" id="stop-boomi" data-stop="boomi">
@@ -79,12 +77,29 @@ const scenes = [
       );
     const p = project(id);
     const s = switches[id];
+    const both = also ? [p, project(also)] : [p];
     return (
       <article class="stop" id={`stop-${id}`} data-stop={id}>
         <div class="stop__pin">
           <div class="card glass">
-            <h2>{p.name}</h2>
-            {p.line && <p>{p.line}</p>}
+            {also ? (
+              <h2 class="duo" data-device={shared[id].device}>
+                <i />
+                {both.map((one, k) => (
+                  <button
+                    type="button"
+                    data-layer={shared[id].layers[k]}
+                    data-pick={one.id}
+                    aria-pressed={k === 0 ? 'true' : 'false'}
+                  >
+                    <img src={`/icons/${one.id}.webp`} width="256" height="256" alt="" draggable="false" />
+                    <span>{one.name}</span>
+                  </button>
+                ))}
+              </h2>
+            ) : (
+              <h2>{p.name}</h2>
+            )}
             {s && (
               <div class="switch" role="group" aria-label={s.label} data-device={s.device}>
                 <i />
@@ -116,19 +131,24 @@ const scenes = [
                 </label>
               </>
             )}
-            <div class="actions">
-              <a class="btn" href={`/projects/${id}`} data-project={id}>
-                See the screens
-              </a>
-              {p.code && (
-                <a class="btn btn--line" href={p.code} target="_blank" rel="noopener">
-                  Code
-                </a>
-              )}
-              <a class="onward" href={`#${next(i)}`} aria-label={`Next: ${nextName(i)}`}>
-                <Icon name="down" />
-              </a>
-            </div>
+            {both.map((one, k) => (
+              <div class="card__part" data-for={one.id} hidden={k > 0}>
+                {one.line && <p>{one.line}</p>}
+                <div class="actions">
+                  <a class="btn" href={`/projects/${one.id}`} data-project={one.id}>
+                    See the screens
+                  </a>
+                  {one.code && (
+                    <a class="btn btn--line" href={one.code} target="_blank" rel="noopener">
+                      Code
+                    </a>
+                  )}
+                  <a class="onward" href={`#${next(i)}`} aria-label={`Next: ${nextName(i)}`}>
+                    <Icon name="down" />
+                  </a>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </article>

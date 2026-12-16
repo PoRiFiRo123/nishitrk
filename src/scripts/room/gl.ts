@@ -8,7 +8,7 @@ import type { Mix, RGB } from './lights';
 
 export type Rect = { x: number; z: number; hw: number; hh: number };
 export type Device = 'frame' | 'phone' | 'bike' | 'monitor';
-export type CloseUp = Device | 'bulb';
+export type CloseUp = Device | 'bulb' | 'pi';
 /** What a screen shows: layer `a`, or a fade from `a` to `b`. */
 export type ScreenState = { a: number; b: number; fade: number; to: number };
 
@@ -414,7 +414,7 @@ export class RoomRenderer {
     for (const [layer, p] of pictures.entries()) {
       if (!p) continue;
       await this.turn();
-      this.put(stack, layer, p);
+      this.put(stack, layer, this.fitted(p, w, h));
       if ('close' in p) p.close();
     }
     await this.turn();
@@ -466,10 +466,40 @@ export class RoomRenderer {
     this.bind(SLOT[device], stack);
   }
 
+  /** The picture itself when it has the right size, otherwise a copy that does. */
+  private fitted(p: ImageBitmap | HTMLImageElement | HTMLCanvasElement, w: number, h: number) {
+    if (p.width === w && p.height === h) return p;
+    const copy = document.createElement('canvas');
+    copy.width = w;
+    copy.height = h;
+    const pen = copy.getContext('2d')!;
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(p, 0, 0, w, h);
+    return copy;
+  }
+
+  /** Adds a picture to a screen that is already on, once there is time for it. */
+  async addScreen(device: Device, layer: number, path: string) {
+    const p = await picture(path).catch(() => null);
+    if (!p) return;
+    await this.turn();
+    const { w, h } = this.screens[device]!;
+    const copy = document.createElement('canvas');
+    copy.width = w;
+    copy.height = h;
+    const pen = copy.getContext('2d')!;
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(p, 0, 0, w, h);
+    if ('close' in p) p.close();
+    await this.turn();
+    this.paint(device, layer, copy);
+  }
+
   /** Puts a drawing on a device, with its smaller copies, without touching its other layers. */
-  paint(device: Device, layer: number, drawing: HTMLCanvasElement) {
+  paint(device: Device, layer: number, picture: HTMLCanvasElement) {
     const stack = this.screens[device];
     if (!stack) return;
+    const drawing = this.fitted(picture, stack.w, stack.h);
     this.put(stack, layer, drawing);
     const pen = this.small.getContext('2d')!;
     for (let level = 1; level < stack.levels; level++) {
