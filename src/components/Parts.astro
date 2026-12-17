@@ -9,12 +9,18 @@ interface Props {
   parts: Part[];
   /** The level of the heading above it. */
   under?: 2 | 3;
+  /** Breaks into rows of much the same length when there are more parts than fit side by side. */
+  rows?: boolean;
 }
-const { parts, under = 2 } = Astro.props;
+const { parts, under = 2, rows = false } = Astro.props;
+const n = parts.length;
+/** How many go in a row when at most `most` fit: seven make four and three, not five and two. */
+const inRow = (most: number) => Math.ceil(n / Math.ceil(n / most));
+const style = rows ? `--n5:${inRow(5)};--n4:${inRow(4)};--n3:${inRow(3)};--n2:${inRow(2)}` : `--n:${n}`;
 const Name = `h${under + 1}` as 'h3' | 'h4';
 ---
 
-<div class="parts" data-parts style={`--n:${parts.length}`}>
+<div class="parts" data-parts data-rows={rows || undefined} style={style}>
   <ol>
     {parts.map((p) => (
       <li>

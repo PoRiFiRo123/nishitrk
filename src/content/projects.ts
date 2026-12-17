@@ -34,7 +34,10 @@ export type Project = {
   hard?: Words;
   /** Whether it is finished, and what is left. Shows under "Where it stands". */
   now?: Words;
-  /** The day its page last changed in a way a reader would notice, such as '2026-12-17'. */
+  /**
+   * When its page last changed in a way a reader would notice: a day such as '2026-12-17', or with
+   * the time when it changed twice in one day, such as '2026-12-17T09:14+05:30'.
+   */
   changed?: string;
   /** Public code and live site, if there are any. */
   code?: string;
@@ -138,26 +141,22 @@ export const projects: Project[] = [
       },
     ],
     hard: {
-      text: [
-        'Three problems took the longest:',
-      ],
+      text: ['Three problems took the longest:'],
       list: [
         "Albums only showed about 300 photos. The Pi had 2,444 of my 15,995. Part of the cause was that my internet provider's DNS quietly blocked Google's album links. I fixed it with encrypted DNS and by reading the album in pages.",
-        "Updates from the phone failed with a bare \"502\" error. Cloudflare was replacing the real error message, and underneath it the Pi was asking for a password the app couldn't type.",
+        'Updates from the phone failed with a bare "502" error. Cloudflare was replacing the real error message, and underneath it the Pi was asking for a password the app couldn\'t type.',
         "Keeping three apps identical without a Mac. The iPhone app can only be built on GitHub's machines, so every change had to work the first time there.",
       ],
     },
     now: {
-      text: [
-        "It runs every day and is complete enough to use, but I'm still working on it. What's left:",
-      ],
+      text: ["It runs every day and is complete enough to use, but I'm still working on it. What's left:"],
       list: [
         'Print the modular case.',
         'Add a motion sensor so it switches between the big and the detailed view as you walk up to it.',
         'A few smaller items on the roadmap.',
       ],
     },
-    changed: '2026-12-17',
+    changed: '2026-12-17T09:14+05:30',
     paint: ['#1d120b', '#8a4a17'],
     rows: [1, 2, 3, 2],
     screens: [
@@ -237,16 +236,14 @@ export const projects: Project[] = [
       ],
     },
     now: {
-      text: [
-        "It works and is released (build 139, 6 Dec 2026), but it isn't finished. Still to do:",
-      ],
+      text: ["It works and is released (build 139, 6 Dec 2026), but it isn't finished. Still to do:"],
       list: [
         'App Store and Play Store releases, which need paid developer accounts',
         'the Pro version, a waitlist for now',
         'more reliable screenshot reading',
       ],
     },
-    changed: '2026-12-17',
+    changed: '2026-12-17T09:14+05:30',
     code: github('paisa-pulse'),
     site: 'https://paisa-pulse-sigma.vercel.app',
     paint: ['#2a245c', '#6d5ff0'],
@@ -268,7 +265,7 @@ export const projects: Project[] = [
     name: 'Room Lights',
     line: "My own smart-lighting system: one app I control, in place of the bulb makers' apps.",
     story: [
-      "A Raspberry Pi 4 at home (\"Frame\", which is also my wall photo frame) runs a small server that talks to the bulbs, and I control everything from my own app on iPhone, Android and the web. I use it every day for the lights in my room, and it's built so anyone at home can use it from their phone. What it can do:",
+      'A Raspberry Pi 4 at home ("Frame", which is also my wall photo frame) runs a small server that talks to the bulbs, and I control everything from my own app on iPhone, Android and the web. I use it every day for the lights in my room, and it\'s built so anyone at home can use it from their phone. What it can do:',
     ],
     does: [
       'Turn lights on and off, change brightness, colour and white temperature',
@@ -319,15 +316,13 @@ export const projects: Project[] = [
       },
     ],
     hard: {
-      text: [
-        'A few things fought back:',
-      ],
+      text: ['A few things fought back:'],
       list: [
         'Keeping three apps (web, iPhone, Android) exactly in sync, without a Mac or Android SDK of my own: every Swift and Kotlin change was compiled, tested and screenshotted in GitHub Actions.',
         "WiZ's newer firmware only accepts signed commands, so I implemented the HMAC signing in Python, Swift and Kotlin and locked all three to the same test vector.",
         "Real-world networking: my router drops broadcast packets, so bulbs are found by sweeping the subnet, and the phone falls back from direct Wi-Fi control to the Pi when it's away from home.",
         'A tricky bug where a light switched off by the phone would flip back "on" in the app a few seconds later, because the phone had talked to the bulb directly and the server still had the old state.',
-        "My Crompton bulb turned out to be Bluetooth-only and locked to its own app (it shows \"offline\" even in Google Home), so I couldn't control it without a hub. I designed the \"Google bulb\" path so it can join as soon as it's reachable online.",
+        'My Crompton bulb turned out to be Bluetooth-only and locked to its own app (it shows "offline" even in Google Home), so I couldn\'t control it without a hub. I designed the "Google bulb" path so it can join as soon as it\'s reachable online.',
       ],
     },
     now: {
@@ -340,7 +335,7 @@ export const projects: Project[] = [
         'Sunrise and sunset schedule times, and more device testing on Android',
       ],
     },
-    changed: '2026-12-17',
+    changed: '2026-12-17T09:14+05:30',
     code: github('room-lights'),
     paint: ['#271838', '#8a3fd0'],
     rows: [2, 4],
@@ -384,7 +379,7 @@ export const projects: Project[] = [
     how: [
       {
         name: 'The iPhone app (SwiftUI)',
-        text: "You give it the zip, and it does the rest: it removes duplicates, fixes each sticker to WhatsApp's size and file limits, groups them into packs of 30, and sends the packs to WhatsApp, one at a time or with \"Add all\".",
+        text: 'You give it the zip, and it does the rest: it removes duplicates, fixes each sticker to WhatsApp\'s size and file limits, groups them into packs of 30, and sends the packs to WhatsApp, one at a time or with "Add all".',
       },
       {
         name: 'The sticker viewer',
@@ -401,7 +396,7 @@ export const projects: Project[] = [
     ],
     hard: {
       text: [
-        "Getting WebDriverAgent to start on iOS 27 from Linux. It kept failing with a vague \"error 103\", and the tool's hint blamed an untrusted certificate, which was wrong. To find the real cause, I made the Pi read the iPhone's own system log while it started. There were two causes:",
+        'Getting WebDriverAgent to start on iOS 27 from Linux. It kept failing with a vague "error 103", and the tool\'s hint blamed an untrusted certificate, which was wrong. To find the real cause, I made the Pi read the iPhone\'s own system log while it started. There were two causes:',
       ],
       list: [
         'the build was missing a library that the test code links to;',
@@ -421,7 +416,7 @@ export const projects: Project[] = [
         'find a way in for the stickers that are only text',
       ],
     },
-    changed: '2026-12-17',
+    changed: '2026-12-17T09:14+05:30',
     code: github('sticker-port'),
     paint: ['#0c3820', '#1f9d48'],
     rows: [2, 4],

@@ -117,7 +117,8 @@ address in Vercel as `PUBLIC_NOTE_ENDPOINT` (see `.env.example`), then redeploy.
 
 The site does its part: each page has its own title, description, address and structured data that
 says who you are, `/sitemap.xml` lists them all with the day they changed, and after every push
-`tools/tell-search.mjs` tells Bing and the other IndexNow search engines which ones are new. Google
+`tools/tell-search.mjs` tells Bing and the other IndexNow search engines which ones have a new date or
+new words. Google
 still has to be told:
 
 1. In [Search Console](https://search.google.com/search-console), add `nishitrk.tech` as a Domain

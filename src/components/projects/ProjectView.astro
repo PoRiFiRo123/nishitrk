@@ -97,7 +97,7 @@ if (rows.reduce((sum, r) => sum + r.screens.length, 0) !== p.screens.length)
       {p.how && (
         <>
           <Sub>How it works</Sub>
-          <Parts parts={p.how} under={(level + 1) as 2 | 3} />
+          <Parts parts={p.how} under={(level + 1) as 2 | 3} rows />
         </>
       )}
       {[

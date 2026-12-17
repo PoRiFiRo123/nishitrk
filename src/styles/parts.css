@@ -80,7 +80,34 @@
   box-shadow: 0 0 0 7px color-mix(in srgb, var(--spark) 24%, transparent);
 }
 
+/* more parts than fit side by side go in rows, and the cable runs round the end of one to the next */
+.parts[data-rows] {
+  container-type: inline-size;
+}
+.parts[data-rows] ol {
+  --n: var(--n2);
+  row-gap: 92px;
+}
+@container (min-width: 620px) {
+  .parts[data-rows] ol {
+    --n: var(--n3);
+  }
+}
+@container (min-width: 860px) {
+  .parts[data-rows] ol {
+    --n: var(--n4);
+  }
+}
+@container (min-width: 1180px) {
+  .parts[data-rows] ol {
+    --n: var(--n5);
+  }
+}
+
 @media (max-aspect-ratio: 9/10), (max-width: 760px) {
+  .parts[data-rows] ol {
+    row-gap: 34px;
+  }
   .parts ol {
     grid-template-columns: minmax(0, 1fr);
     gap: 34px;
