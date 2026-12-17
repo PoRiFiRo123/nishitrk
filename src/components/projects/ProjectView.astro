@@ -68,20 +68,63 @@ if (rows.reduce((sum, r) => sum + r.screens.length, 0) !== p.screens.length)
   </header>
   {p.live === 'bike' && <Bike />}
   {p.live === 'tv' && <Tv />}
-  {(p.story || p.how) && (
+  {(p.story || p.why || p.how || p.hard || p.now) && (
     <section class="words">
       {p.story && (
         <div class="words__story">
           {p.story.map((t) => (
             <p>{t}</p>
           ))}
+          {p.does && (
+            <ul class="words__list">
+              {p.does.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
+          )}
         </div>
+      )}
+      {p.why && (
+        <>
+          <Sub>Why I made it</Sub>
+          <div class="words__story">
+            {p.why.map((t) => (
+              <p>{t}</p>
+            ))}
+          </div>
+        </>
       )}
       {p.how && (
         <>
           <Sub>How it works</Sub>
           <Parts parts={p.how} under={(level + 1) as 2 | 3} />
         </>
+      )}
+      {[
+        { title: 'The hardest part', words: p.hard },
+        { title: 'Where it stands', words: p.now },
+      ].map(
+        ({ title, words }) =>
+          words && (
+            <>
+              <Sub>{title}</Sub>
+              <div class="words__story">
+                {words.text.map((t) => (
+                  <p>{t}</p>
+                ))}
+                {words.list && (
+                  <ul class="words__list">
+                    {words.list.map((t) => (
+                      <li>{t}</li>
+                    ))}
+                  </ul>
+                )}
+                {words.after?.map((t) => (
+                  <p>{t}</p>
+                ))}
+              </div>
+            </>
+          ),
       )}
     </section>
   )}

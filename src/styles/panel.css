@@ -439,8 +439,24 @@
 .words :is(h2, h3) {
   font-size: clamp(30px, 3vw, 46px);
 }
-.words__story + :is(h2, h3) {
+.words__story + :is(h2, h3),
+.parts + :is(h2, h3) {
   margin-top: 26px;
+}
+.words__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: clamp(19px, 1.5vw, 23px);
+  line-height: 1.45;
+  list-style: disc;
+}
+.words__list li {
+  text-wrap: pretty;
+}
+.words__list li::marker {
+  color: var(--light, currentColor);
 }
 
 .view__wall {
