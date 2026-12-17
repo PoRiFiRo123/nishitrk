@@ -30,6 +30,15 @@ document.addEventListener('click', (e) => {
 });
 
 hangDoor();
+const pinned = $('[data-pinned]');
+new IntersectionObserver(
+  ([e], watcher) => {
+    if (!e.isIntersecting) return;
+    pinned.setAttribute('data-seen', '');
+    watcher.disconnect();
+  },
+  { threshold: 0.35 },
+).observe(pinned);
 startNote();
 startRoom();
 

@@ -12,11 +12,11 @@ const panel = $('.panel');
 const box = $('.panel__box');
 const stage = $('.panel__view');
 const all = $('.all');
-const tiles = $$<HTMLAnchorElement>('.tile', all);
+let tiles = $$<HTMLAnchorElement>('.tile', all);
+let films = $$<HTMLVideoElement>('[data-loop]', all);
 const apps = $('.apps');
 const rail = $('ul', apps);
 const links = $$<HTMLAnchorElement>('[data-project]', apps);
-const films = $$<HTMLVideoElement>('[data-loop]', all);
 const ids = links.map((a) => a.dataset.project!);
 const nameOf = (id: string) => links[ids.indexOf(id)].textContent!.trim();
 const tileOf = (id: string) => tiles[ids.indexOf(id)];
@@ -46,25 +46,72 @@ let hooks: Hooks = {};
 
 /** Every page as it was built. What is on show is a copy, so a live part always starts afresh. */
 const pages = new Map<string, HTMLElement>();
-for (const t of $$<HTMLTemplateElement>('template[data-template]', panel))
-  pages.set(t.dataset.template!, t.content.firstElementChild as HTMLElement);
 const first = $('.view', stage);
 if (first) pages.set(first.dataset.view!, first.cloneNode(true) as HTMLElement);
+
+/** The overview, until someone opens it. */
+let overview: DocumentFragment | undefined;
+let loading: Promise<void> | undefined;
+/** Fetches the overview and the other projects' pages, once. A page comes with only its own. */
+function fetchRest() {
+  return (loading ??= fetch(file('parts/projects') + (root.dataset.ending ?? ''))
+    .then((answer) => (answer.ok ? answer.text() : Promise.reject(new Error(String(answer.status)))))
+    .then((html) => {
+      const rest = document.createElement('template');
+      rest.innerHTML = html;
+      for (const page of $$('.view', rest.content)) {
+        if (pages.has(page.dataset.view!)) continue;
+        // where the panel is the page, a project's name is its main heading
+        if (ownPage)
+          for (const was of $$('h2, h3, h4', page)) {
+            const up = document.createElement(`h${Number(was.tagName[1]) - 1}`);
+            up.className = was.className;
+            up.append(...was.childNodes);
+            was.replaceWith(up);
+          }
+        pages.set(page.dataset.view!, page);
+      }
+      if (!tiles.length) {
+        overview = document.createDocumentFragment();
+        overview.append(...$('[data-part="all"]', rest.content).childNodes);
+        tiles = $$('.tile', overview);
+        films = $$('[data-loop]', overview);
+      }
+    })
+    .catch((problem) => {
+      loading = undefined; // the next tap tries again
+      throw problem;
+    }));
+}
+const isHere = (to: Route) =>
+  to.at === 'one' ? pages.has(to.id) && tiles.length > 0 : to.at === 'closed' || tiles.length > 0;
 
 let view: HTMLElement | null = first;
 let live: Live | undefined;
 let waking: ReturnType<typeof setTimeout> | undefined;
+let unhang: (() => void) | undefined;
 
 /** Starts what is live on the page, once it has arrived. */
 function wake(after: number) {
   clearTimeout(waking);
-  const part = view && $('.stage', view);
-  if (part) waking = setTimeout(() => (live = new Live(part)), after);
+  const here = view;
+  const part = here && $('.stage', here);
+  const parts = here && $('[data-parts]', here);
+  if (!part && !parts) return;
+  waking = setTimeout(() => {
+    if (part) live = new Live(part);
+    if (parts)
+      import('./parts').then(({ startParts }) => {
+        if (view === here && !unhang) unhang = startParts(parts);
+      });
+  }, after);
 }
 function sleep() {
   clearTimeout(waking);
   live?.stop();
   live = undefined;
+  unhang?.();
+  unhang = undefined;
 }
 
 /** Puts a project's page on show. Returns the page it takes over from. */
@@ -170,6 +217,7 @@ function roll(play: boolean) {
     if (!play || calm.matches) f.pause();
     else {
       f.src ||= file(`${f.dataset.loop}.mp4`);
+      f.muted = true;
       f.play().catch(() => {}); // a phone saving power keeps the picture
     }
   }
@@ -206,6 +254,10 @@ function apply(next: Route, animate = true, retitle = true) {
   route = next;
   if (next.at === 'closed') return shut(animate);
 
+  if (next.at === 'all' && overview) {
+    all.append(overview);
+    overview = undefined;
+  }
   const mine = ++turn;
   const moves = animate && !calm.matches;
   const opening = was.at === 'closed';
@@ -365,8 +417,24 @@ function setAddress(how: 'push' | 'replace', to: Route) {
   }
 }
 
+/** The last place someone asked for while its page was still on its way. */
+let wanted: Route | undefined;
+
 /** Opens the overview, or one project. */
 export function openPanel(next: Route, by?: HTMLElement) {
+  wanted = next;
+  if (!isHere(next)) {
+    // every project has a page of its own: on a bad connection, go there the ordinary way
+    const leave = () => wanted === next && location.assign(addressOf(next));
+    const late = setTimeout(leave, 3000);
+    fetchRest()
+      .then(
+        () => wanted === next && openPanel(next, by),
+        () => leave(),
+      )
+      .finally(() => clearTimeout(late));
+    return;
+  }
   const was = route.at;
   opener = was === 'closed' ? (by ?? null) : opener;
   apply(next);
@@ -376,6 +444,7 @@ export function openPanel(next: Route, by?: HTMLElement) {
 
 /** Resolves once the address has changed back, so the page can be scrolled after it. */
 export function closePanel(): Promise<void> {
+  wanted = undefined;
   if (route.at === 'closed') return Promise.resolve();
   apply({ at: 'closed' });
   if (!steps) {
@@ -508,18 +577,36 @@ export function startPanel(h: Hooks = {}) {
     steps = history.state?.steps ?? 0;
     const next = currentRoute();
     if (ownPage && next.at === 'closed') return;
-    if (next.at !== route.at || (next.at === 'one' && route.at === 'one' && next.id !== route.id))
-      apply(next);
+    if (next.at === route.at && !(next.at === 'one' && route.at === 'one' && next.id !== route.id)) return;
+    wanted = next;
+    if (isHere(next)) return apply(next);
+    fetchRest().then(
+      () => wanted === next && apply(next),
+      () => location.reload(),
+    );
   });
   const reshape = () => route.at === 'one' && pick(route.id, false);
   addEventListener('resize', reshape);
   document.fonts.ready.then(reshape);
   leafThrough();
 
+  // the other projects come once the page has settled, or as soon as someone reaches for one
+  const reach = (e: Event) =>
+    (e.target as Element).closest?.('[data-project], [data-open-projects]') &&
+    void fetchRest().catch(() => {});
+  for (const sign of ['pointerover', 'touchstart', 'focusin'] as const)
+    document.addEventListener(sign, reach, { passive: true });
+  const settled = () => setTimeout(() => fetchRest().catch(() => {}), 1200);
+  if (document.readyState === 'complete') settled();
+  else addEventListener('load', settled, { once: true });
+
   const here = currentRoute();
-  if (here.at !== 'closed') {
-    // on its own page the right project is already there: only wire it up
+  if (here.at === 'closed') return;
+  // on its own page the right project is already there: only wire it up
+  const start = () => {
     apply(here, !ownPage, !ownPage);
     if (ownPage) (document.activeElement as HTMLElement)?.blur();
-  }
+  };
+  if (here.at === 'one' ? pages.has(here.id) : tiles.length) start();
+  else fetchRest().then(start);
 }

@@ -1,9 +1,10 @@
 ---
 /* One project: its name and links, the part you can use if it has one, and all its screens on its wall. */
-import { isTall, projects, type Project } from '../../content/projects';
+import { isTall, nameOf, projects, type Project } from '../../content/projects';
 import { shapeOf } from '../../lib/shape';
 import Bike from '../live/Bike.astro';
 import Tv from '../live/Tv.astro';
+import Parts from '../Parts.astro';
 import Device from './Device.astro';
 interface Props {
   project: Project;
@@ -11,6 +12,8 @@ interface Props {
   heading: 'h1' | 'h2';
 }
 const { project: p, heading: Heading } = Astro.props;
+const level = Heading === 'h1' ? 1 : 2;
+const Sub = `h${level + 1}` as 'h2' | 'h3';
 const paint = ({ paint: [deep, light] }: Project) => `--deep:${deep};--light:${light}`;
 const next = projects[(projects.indexOf(p) + 1) % projects.length];
 
@@ -40,12 +43,18 @@ if (rows.reduce((sum, r) => sum + r.screens.length, 0) !== p.screens.length)
     {(p.code || p.site || p.builtOn) && (
       <p class="view__links">
         {p.site && (
-          <a class="btn" href={p.site} target="_blank" rel="noopener">
+          <a class="btn" href={p.site} target="_blank" rel="noopener" aria-label={`Website of ${p.name}`}>
             Website
           </a>
         )}
         {p.code && (
-          <a class="btn" href={p.code} target="_blank" rel="noopener">
+          <a
+            class="btn"
+            href={p.code}
+            target="_blank"
+            rel="noopener"
+            aria-label={`Code of ${p.name} on GitHub`}
+          >
             Code
           </a>
         )}
@@ -59,11 +68,28 @@ if (rows.reduce((sum, r) => sum + r.screens.length, 0) !== p.screens.length)
   </header>
   {p.live === 'bike' && <Bike />}
   {p.live === 'tv' && <Tv />}
+  {(p.story || p.how) && (
+    <section class="words">
+      {p.story && (
+        <div class="words__story">
+          {p.story.map((t) => (
+            <p>{t}</p>
+          ))}
+        </div>
+      )}
+      {p.how && (
+        <>
+          <Sub>How it works</Sub>
+          <Parts parts={p.how} under={(level + 1) as 2 | 3} />
+        </>
+      )}
+    </section>
+  )}
   <div class="view__wall">
     {rows.map(({ from, screens, sum, odd }) => (
       <ul class:list={['row', odd && 'row--odd']} style={`--n:${screens.length};--sum:${sum}`}>
         {screens.map((s, i) => (
-          <Device screen={s} alt={`${p.name}, screen ${from + i + 1}`} eager={from + i < 2 && !p.live} />
+          <Device screen={s} alt={nameOf(p, s)} eager={from + i < 2 && !p.live} />
         ))}
       </ul>
     ))}

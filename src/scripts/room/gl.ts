@@ -22,6 +22,8 @@ export type Scene = {
   screens: Record<Device, ScreenState>;
   closeUps: CloseUp[];
   portrait: boolean;
+  /** How bright the screens themselves are, from 0 (off) to 1. */
+  power?: number;
 };
 
 const VERTEX = `#version 300 es
@@ -194,6 +196,16 @@ void main() {
   shown *= 1. - .16 * dot(edge, edge) * dot(edge, edge);
   o = vec4(encode(shown) + (noise(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * .018, 1.);
 }`;
+
+/** The lamp was rendered at five angles, 5.5 degrees apart: how much of each a swing takes. */
+export function lampWeights(swing: number) {
+  const angle = Math.max(-2, Math.min(2, (swing * 57.2958) / 5.5));
+  const low = Math.floor(angle);
+  const weights = [0, 0, 0, 0, 0];
+  weights[low + 2] += 1 - (angle - low);
+  if (angle > low) weights[low + 3] += angle - low;
+  return weights;
+}
 
 const DEVICES: Device[] = ['frame', 'phone', 'bike', 'monitor'];
 const UNITS = {
@@ -539,19 +551,14 @@ export class RoomRenderer {
     gl.uniform1f(at.uWideOn, this.hasWide && !inTall ? 1 : 0);
     gl.uniform1f(at.uTallOn, this.hasTall ? 1 : 0);
 
-    // the lamp was rendered at five angles, 5.5 degrees apart: blend the two nearest
-    const angle = Math.max(-2, Math.min(2, (s.swing * 57.2958) / 5.5));
-    const low = Math.floor(angle);
-    const weights = [0, 0, 0, 0, 0];
-    weights[low + 2] += 1 - (angle - low);
-    if (angle > low) weights[low + 3] += angle - low;
+    const weights = lampWeights(s.swing);
     gl.uniform4f(at.uSwing, weights[0], weights[1], weights[3], weights[4]);
     gl.uniform1f(at.uSwingRest, weights[2]);
     gl.uniform3f(at.uPivot, room.pivot[0], room.pivot[1], s.swing);
 
     DEVICES.forEach((d, i) => {
       const q = s.screens[d];
-      gl.uniform4f(at[`uScreen${i}`], q.a, q.b, q.fade, 0.92);
+      gl.uniform4f(at[`uScreen${i}`], q.a, q.b, q.fade, 0.92 * (s.power ?? 1));
     });
 
     const near = this.near(s.closeUps);

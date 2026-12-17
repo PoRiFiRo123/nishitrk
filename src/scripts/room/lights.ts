@@ -1,4 +1,5 @@
 import { mix } from '../dom';
+import type { LightId } from '../../content/lights';
 import type { Light } from '../../lib/light';
 
 export type RGB = [number, number, number];
@@ -41,6 +42,14 @@ export const hsl = (h: number, s: number, l: number) => {
       )
       .join('')
   );
+};
+
+/** The colour each screen throws on the wall, and how strongly. */
+export const GLOW: Record<'monitor' | 'frame' | 'phone' | 'bike', { tint: RGB; strength: number }> = {
+  monitor: { tint: colour('#4f9bff'), strength: 2.4 },
+  frame: { tint: colour('#ffb97a'), strength: 0.22 },
+  phone: { tint: colour('#8f86ff'), strength: 0.36 },
+  bike: { tint: colour('#9fdcd6'), strength: 0.16 },
 };
 
 const off: RGB = [0, 0, 0];
@@ -147,3 +156,43 @@ export const SCENES: Record<string, Play> = {
 };
 /** Scenes that keep moving, so the room has to keep drawing. */
 export const MOVING = ['Ocean', 'Sunset', 'Party', 'Forest', 'Fireplace'];
+
+/* ---------- the same lights as faders, for the page that takes the room apart ---------- */
+
+export type Levels = Record<LightId, number>;
+/** Every light with its fader all the way up. */
+const FULL = {
+  sky: colour('#e6efff', 1.3),
+  sun: colour('#ffedd2', 2.3),
+  gold: colour('#ff9440', 2.3),
+  bulb: 2.1,
+  screens: 2.4,
+};
+export const WARM = '#ff9c46';
+
+/** The room with each light at a level from 0 to 1. */
+export function mixOf(levels: Levels, bulb = WARM): Mix {
+  const at = (c: RGB, k: number) => c.map((x) => x * k) as RGB;
+  return setting({
+    sky: at(FULL.sky, levels.sky),
+    sun: at(FULL.sun, levels.sun),
+    gold: at(FULL.gold, levels.gold),
+    bulb: colour(bulb, FULL.bulb * levels.bulb),
+    glow: FULL.screens * levels.screens,
+    contrast: 0.2,
+    ink: 'light',
+    minute: 0,
+  });
+}
+
+/** Where the faders stand in a light of the day. */
+export function levelsOf(m: Mix): Levels {
+  const share = (c: RGB, full: RGB) => Math.min(1, Math.max(...c) / Math.max(...full));
+  return {
+    sky: share(m.sky, FULL.sky),
+    sun: share(m.sun, FULL.sun),
+    gold: share(m.gold, FULL.gold),
+    bulb: Math.min(1, Math.max(...m.bulb) / FULL.bulb),
+    screens: Math.min(1, m.glow / FULL.screens),
+  };
+}

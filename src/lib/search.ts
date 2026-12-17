@@ -1,5 +1,5 @@
 /* What search engines and share cards are told about each page. */
-import { about, me, skills } from '../content/me';
+import { about, changed, college, me, skills } from '../content/me';
 import { pictures, projects, type Project } from '../content/projects';
 
 export const site = 'https://nishitrk.tech';
@@ -7,18 +7,43 @@ export const address = (path = '/') => (path === '/' ? `${site}/` : site + path)
 
 const personId = `${site}/#nishit`;
 const siteId = `${site}/#website`;
+const [givenName, ...rest] = me.name.split(' ');
 
+/** You, as every page names you. The home page adds the rest. */
 const person = {
   '@type': 'Person',
   '@id': personId,
   name: me.name,
+  givenName,
+  familyName: rest.at(-1),
   alternateName: me.alsoKnownAs,
   url: address(),
-  image: address('/og/home.jpg'),
-  description: me.summary,
   jobTitle: me.role,
   worksFor: { '@type': 'Organization', name: me.employer, url: 'https://boomi.com' },
-  alumniOf: { '@type': 'CollegeOrUniversity', name: 'BNM Institute of Technology' },
+  sameAs: [me.linkedin, me.github],
+};
+
+const { paper } = college;
+const published = {
+  '@type': 'ScholarlyArticle',
+  '@id': `${site}/#paper`,
+  headline: paper.title,
+  name: paper.title,
+  url: paper.href,
+  datePublished: paper.date,
+  author: paper.authors.map((name) => (name === me.name ? { '@id': personId } : { '@type': 'Person', name })),
+  isPartOf: { '@type': 'Periodical', name: paper.journal },
+};
+
+const wholePerson = {
+  ...person,
+  description: me.bio,
+  image: ['evening', 'morning'].map((light) => address(`/room/photo-wide-${light}.webp`)),
+  alumniOf: {
+    '@type': 'CollegeOrUniversity',
+    name: 'BNM Institute of Technology',
+    url: 'https://www.bnmit.org/',
+  },
   address: {
     '@type': 'PostalAddress',
     addressLocality: me.city,
@@ -26,7 +51,6 @@ const person = {
     addressCountry: 'IN',
   },
   knowsAbout: skills.flatMap((s) => s.items),
-  sameAs: [me.linkedin, me.github],
 };
 
 const website = {
@@ -34,7 +58,7 @@ const website = {
   '@id': siteId,
   url: address(),
   name: me.name,
-  alternateName: ['nishitrk', 'nishitrk.tech'],
+  alternateName: [...me.alsoKnownAs, 'nishitrk.tech'],
   description: about[0],
   inLanguage: 'en',
   publisher: { '@id': personId },
@@ -52,15 +76,19 @@ const trail = (...steps: [string, string][]) => ({
 
 const graph = (...nodes: object[]) => JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes });
 
+/** The first day the site was up. */
+const since = '2026-12-16';
+
 export const homeData = (title: string) =>
-  graph(website, person, {
+  graph(website, wholePerson, published, {
     '@type': 'ProfilePage',
     '@id': `${site}/#page`,
     url: address(),
     name: title,
     isPartOf: { '@id': siteId },
     mainEntity: { '@id': personId },
-    dateModified: new Date().toISOString(),
+    dateCreated: since,
+    dateModified: changed.home,
   });
 
 export const projectsData = (title: string) =>
@@ -72,6 +100,7 @@ export const projectsData = (title: string) =>
       name: title,
       isPartOf: { '@id': siteId },
       author: { '@id': personId },
+      dateModified: changed.projects,
       mainEntity: {
         '@type': 'ItemList',
         itemListElement: projects.map((p, i) => ({
@@ -85,6 +114,9 @@ export const projectsData = (title: string) =>
     trail([me.name, '/'], ['Projects', '/projects']),
   );
 
+/** The day a project's page last changed. */
+export const changedOn = (p: Project) => p.changed ?? changed.projects;
+
 export const projectData = (p: Project, title: string) =>
   graph(
     person,
@@ -93,11 +125,16 @@ export const projectData = (p: Project, title: string) =>
       url: address(`/projects/${p.id}`),
       name: title,
       isPartOf: { '@id': siteId },
+      dateModified: changedOn(p),
+      primaryImageOfPage: address(`/og/${p.id}.jpg`),
       mainEntity: {
         '@type': p.code ? 'SoftwareSourceCode' : 'CreativeWork',
         name: p.name,
-        ...(p.line && { description: p.line }),
+        url: address(`/projects/${p.id}`),
+        ...((p.line || p.story) && { description: [p.line, ...(p.story ?? [])].filter(Boolean).join(' ') }),
         ...(p.code && { codeRepository: p.code }),
+        ...(p.site && { sameAs: p.site }),
+        ...(p.builtOn && { isBasedOn: p.builtOn.href }),
         image: pictures(p).map((src) => address(`/${src}`)),
         author: { '@id': personId },
       },
@@ -108,3 +145,33 @@ export const projectData = (p: Project, title: string) =>
 export const projectTitle = (p: Project) => `${p.name}, a project by ${me.name}`;
 export const projectSummary = (p: Project) =>
   p.line || `Screens from ${p.name}, a project by ${me.name}, ${me.role} at ${me.employer} in ${me.city}.`;
+
+/** A page that is something to read, such as /how-it-works. */
+export const articleData = (a: {
+  path: string;
+  name: string;
+  title: string;
+  summary: string;
+  images: string[];
+  published: string;
+  changed: string;
+}) =>
+  graph(
+    person,
+    {
+      '@type': 'TechArticle',
+      '@id': `${address(a.path)}#article`,
+      headline: a.title,
+      description: a.summary,
+      url: address(a.path),
+      mainEntityOfPage: address(a.path),
+      image: a.images.map((src) => address(`/${src}`)),
+      datePublished: a.published,
+      dateModified: a.changed,
+      inLanguage: 'en',
+      isPartOf: { '@id': siteId },
+      author: { '@id': personId },
+      publisher: { '@id': personId },
+    },
+    trail([me.name, '/'], [a.name, a.path]),
+  );

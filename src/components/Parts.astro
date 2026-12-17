@@ -1,0 +1,28 @@
+---
+/*
+ * How something works, one part after another, strung on a cable. scripts/parts.ts hangs the cable
+ * and sends a light along it. Without scripts it is a plain list.
+ */
+import '../styles/parts.css';
+import type { Part } from '../content/projects';
+interface Props {
+  parts: Part[];
+  /** The level of the heading above it. */
+  under?: 2 | 3;
+}
+const { parts, under = 2 } = Astro.props;
+const Name = `h${under + 1}` as 'h3' | 'h4';
+---
+
+<div class="parts" data-parts style={`--n:${parts.length}`}>
+  <ol>
+    {parts.map((p) => (
+      <li>
+        <i aria-hidden="true"></i>
+        <Name>{p.name}</Name>
+        <p>{p.text}</p>
+      </li>
+    ))}
+  </ol>
+  <slot />
+</div>

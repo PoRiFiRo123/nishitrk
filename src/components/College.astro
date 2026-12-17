@@ -1,0 +1,62 @@
+---
+/* What hangs on the wall from college: a published paper, a club badge and a club day's flyer. */
+import { college, me } from '../content/me';
+const { paper, club, event } = college;
+const [first, ...others] = paper.authors;
+---
+
+<section class="part college" id="college">
+  <h2 class="big">{college.title}</h2>
+  <ul class="pinned" data-pinned>
+    <li class="pinned__paper">
+      <a class="paper" href={paper.href} target="_blank" rel="noopener">
+        <p class="paper__journal">{paper.journal}</p>
+        <h3>{paper.title}</h3>
+        <p class="paper__by">
+          <b>{first}</b>, {others.join(', ')}
+        </p>
+        <p class="paper__where">{paper.where}</p>
+        <span class="paper__text" aria-hidden="true"></span>
+        <span class="paper__go">Read the paper</span>
+      </a>
+    </li>
+    <li class="pinned__badge">
+      <a class="badge" href={club.href} target="_blank" rel="noopener">
+        <span class="badge__strap" aria-hidden="true"></span>
+        <div class="badge__card">
+          <div>
+            <h3>{club.name}</h3>
+            <p>{club.what}</p>
+          </div>
+          <div>
+            <b>{me.name}</b>
+            <p>{club.role}</p>
+          </div>
+        </div>
+      </a>
+    </li>
+    <li class="pinned__flyer">
+      <a class="flyer" href={event.href} target="_blank" rel="noopener">
+        <svg viewBox="0 0 300 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="tail" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffc13b" stop-opacity="0"></stop>
+              <stop offset="1" stop-color="#ffc13b"></stop>
+            </linearGradient>
+          </defs>
+          <g class="flyer__stars">
+            <path d="M34 40h.1M78 22h.1M52 96h.1M120 60h.1M24 150h.1M196 30h.1M262 120h.1M226 168h.1M282 60h.1M150 190h.1"></path>
+          </g>
+          <g class="flyer__comet">
+            <path d="M96 150 L286 -22 L112 164z" fill="url(#tail)"></path>
+            <path d="M88 146 L240 -14 L100 160z" fill="url(#tail)" opacity=".6"></path>
+            <circle cx="97" cy="155" r="15" fill="#fff4d6"></circle>
+          </g>
+        </svg>
+        <h3>{event.name}</h3>
+        <p>{event.what}</p>
+        <p class="flyer__by">{event.role}</p>
+      </a>
+    </li>
+  </ul>
+</section>

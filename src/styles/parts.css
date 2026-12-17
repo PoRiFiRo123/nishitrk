@@ -1,0 +1,109 @@
+/* Parts strung on a cable: a project's `how`, and the route of this site on /how-it-works. */
+
+.parts {
+  --lamp-size: 26px;
+  --cable: color-mix(in srgb, currentColor 34%, transparent);
+  --spark: var(--marigold);
+  position: relative;
+}
+.parts ol {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 0 clamp(22px, 3vw, 52px);
+}
+.parts li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  cursor: default;
+}
+.parts i {
+  width: var(--lamp-size);
+  height: var(--lamp-size);
+  border-radius: 50%;
+  border: 3px solid var(--cable);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.parts h3,
+.parts h4 {
+  margin-top: clamp(40px, 4.4vw, 62px);
+  font-weight: 650;
+  font-size: clamp(23px, 2vw, 30px);
+  line-height: 1.1;
+  font-stretch: 104%;
+  letter-spacing: -0.012em;
+}
+.parts p {
+  margin-top: 9px;
+  font-size: 18px;
+  line-height: 1.45;
+  text-wrap: pretty;
+  opacity: 0.86;
+}
+.parts svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.parts path {
+  fill: none;
+  stroke: var(--cable);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.parts .spark {
+  stroke: var(--spark);
+  stroke-width: 5;
+  stroke-dasharray: 0.16 2;
+  stroke-dashoffset: 0.17;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--spark) 80%, transparent));
+}
+/* a part lights up as the light reaches it, and dims again behind it */
+.parts[data-drawn] li {
+  opacity: 0.8;
+  transition: opacity 0.35s ease;
+}
+.parts[data-drawn] [data-lit] {
+  opacity: 1;
+}
+.parts [data-lit] i {
+  background: var(--spark);
+  border-color: color-mix(in srgb, var(--spark) 60%, #fff);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--spark) 24%, transparent);
+}
+
+@media (max-aspect-ratio: 9/10), (max-width: 760px) {
+  .parts ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  .parts li {
+    padding-left: 54px;
+    min-height: 74px;
+  }
+  .parts i {
+    position: absolute;
+    left: 0;
+    top: 2px;
+  }
+  .parts h3,
+  .parts h4 {
+    margin-top: 0;
+  }
+  .parts p {
+    margin-top: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .parts .spark {
+    display: none;
+  }
+}

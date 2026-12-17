@@ -7,6 +7,7 @@
  *   npm run pictures stops    the photo of every stop, for browsers that can't draw the live room
  *                             (public/room/still-*)
  *   npm run pictures loops    the moving tiles of the live projects (public/live/<kind>/loop)
+ *   npm run pictures lights   the room in one light at a time, for /how-it-works (public/works)
  *
  * Run it after you add a project, change your name or job, or change what the room looks like.
  */
@@ -17,8 +18,8 @@ import sharp from 'sharp';
 import { loops } from './loops.mjs';
 
 const what = process.argv[2] ?? 'all';
-if (!['all', 'share', 'room', 'stops', 'loops'].includes(what))
-  throw new Error('Use: npm run pictures [share|room|stops|loops]');
+if (!['all', 'share', 'room', 'stops', 'loops', 'lights'].includes(what))
+  throw new Error('Use: npm run pictures [share|room|stops|loops|lights]');
 
 await build({ logLevel: 'error' });
 const server = await preview({ logLevel: 'error', server: { port: 4399 } });
@@ -71,6 +72,21 @@ async function shareCards() {
   });
   await room.waitForTimeout(2000);
   await save(room, 'home');
+
+  const apart = await browser.newPage(size);
+  await apart.goto(`${address}/how-it-works?live`);
+  await apart.addStyleTag({
+    content: `html { scrollbar-gutter: auto !important }
+      .dock, .opening__hint { display: none !important }
+      .bar p { display: none }
+      .bar { padding: 40px 60px !important; font-size: 30px !important }
+      .opening__pin { padding: 60px 60px 0 !important }
+      .opening__copy { width: 500px !important }
+      .opening h1 { font-size: 96px !important }
+      .opening p { display: none }`,
+  });
+  await apart.waitForTimeout(4000);
+  await save(apart, 'how-it-works');
 
   const list = await browser.newPage(size);
   await list.goto(`${address}/projects`);
@@ -270,6 +286,30 @@ async function stopPhotos() {
   }
 }
 
+/* ---------- the room in one light at a time ---------- */
+
+async function lightPictures() {
+  mkdirSync('public/works', { recursive: true });
+  const page = await browser.newPage({ viewport: { width: 1400, height: 800 } });
+  await page.goto(`${address}/how-it-works?live`);
+  await page.waitForSelector('[data-live]', { timeout: 120_000 });
+  const lights = await page.$$eval('.box [data-light]', (all) =>
+    all.map((f) => ({ id: f.dataset.light, file: f.querySelector('img').getAttribute('src') })),
+  );
+  for (const { id, file } of lights) {
+    const png = await page.evaluate((id) => {
+      const { stage, mixOf, none } = window.works;
+      return stage.picture(mixOf({ ...none, [id]: 1 }), id === 'screens' ? 1 : 0, 1400, 747);
+    }, id);
+    await sharp(Buffer.from(png.split(',')[1], 'base64'))
+      .webp({ quality: 74, effort: 6 })
+      .toFile(`public${file}`);
+    console.log(`public${file}`);
+  }
+  await page.close();
+}
+
+if (what === 'all' || what === 'lights') await lightPictures();
 if (what === 'all' || what === 'share') await shareCards();
 if (what === 'all' || what === 'room') await roomPhotos();
 if (what === 'all' || what === 'stops') await stopPhotos();

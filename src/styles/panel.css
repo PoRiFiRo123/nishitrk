@@ -415,6 +415,34 @@
   color: #12211f;
 }
 
+/* a project's own words, and the cable with its parts */
+.words {
+  --spark: #fff;
+  display: grid;
+  gap: 26px;
+  padding: 6px var(--edge) clamp(44px, 5vw, 76px);
+}
+.view--live .words {
+  padding-top: clamp(40px, 4vw, 60px);
+  padding-bottom: 12px;
+}
+.words__story {
+  display: grid;
+  gap: 18px;
+  max-width: 44em;
+}
+.words__story p {
+  font-size: clamp(19px, 1.5vw, 23px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.words :is(h2, h3) {
+  font-size: clamp(30px, 3vw, 46px);
+}
+.words__story + :is(h2, h3) {
+  margin-top: 26px;
+}
+
 .view__wall {
   display: grid;
   gap: clamp(30px, 3.6vw, 56px);

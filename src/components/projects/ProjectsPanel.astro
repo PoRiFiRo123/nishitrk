@@ -1,12 +1,13 @@
 ---
 /*
  * The panel with every project. On the room page it opens over the room; on /projects and
- * /projects/<name> the same panel is the page, so each project has an address of its own.
+ * /projects/<name> the same panel is the page, so each project has an address of its own. A page
+ * holds only what it is about; the panel fetches the rest from /parts/projects.
  */
-import { groups, projects } from '../../content/projects';
+import { groups, project } from '../../content/projects';
 import Icon from '../Icon.astro';
+import Overview from './Overview.astro';
 import ProjectView from './ProjectView.astro';
-import Tile from './Tile.astro';
 interface Props {
   /** Project to show first. Leave out to show the overview. */
   current?: string;
@@ -14,8 +15,6 @@ interface Props {
   closed?: boolean;
 }
 const { current, closed = false } = Astro.props;
-const heading = current ? 'h1' : 'h2';
-const [Title, Group] = !closed && !current ? (['h1', 'h2'] as const) : (['h2', 'h3'] as const);
 ---
 
 <div
@@ -32,19 +31,7 @@ const [Title, Group] = !closed && !current ? (['h1', 'h2'] as const) : (['h2', '
     aria-label="Projects"
     tabindex="-1"
   >
-    <div class="all">
-      <Title class="all__title">Projects</Title>
-      {groups.map((g) => (
-        <section class="all__group" data-count={g.projects.length}>
-          <Group class="all__name">{g.name}</Group>
-          <div>
-            {g.projects.map((p) => (
-              <Tile project={p} later={closed} />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
+    <div class="all">{!closed && !current && <Overview main />}</div>
 
     <nav class="apps" aria-label="All projects">
       <a class="apps__all" href="/projects" data-open-projects>
@@ -82,9 +69,7 @@ const [Title, Group] = !closed && !current ? (['h1', 'h2'] as const) : (['h2', '
       </ul>
     </nav>
 
-    <div class="panel__view">
-      {current && <ProjectView project={projects.find((p) => p.id === current)!} heading={heading} />}
-    </div>
+    <div class="panel__view">{current && <ProjectView project={project(current)} heading="h1" />}</div>
     <a class="panel__close" href="/" data-close aria-label="Close and go to the room">
       <Icon name="close" />
     </a>
@@ -104,12 +89,4 @@ const [Title, Group] = !closed && !current ? (['h1', 'h2'] as const) : (['h2', '
       <Icon name="right" />
     </button>
   </div>
-
-  {projects
-    .filter((p) => p.id !== current)
-    .map((p) => (
-      <template data-template={p.id}>
-        <ProjectView project={p} heading={heading} />
-      </template>
-    ))}
 </div>

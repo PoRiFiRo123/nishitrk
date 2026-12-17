@@ -1,0 +1,23 @@
+---
+/* Every project as a tile, grouped by where it runs. */
+import { groups } from '../../content/projects';
+import Tile from './Tile.astro';
+interface Props {
+  /** True on /projects, where this is the page itself. */
+  main?: boolean;
+}
+const { main = false } = Astro.props;
+const [Title, Group] = main ? (['h1', 'h2'] as const) : (['h2', 'h3'] as const);
+---
+
+<Title class="all__title">Projects</Title>
+{groups.map((g) => (
+  <section class="all__group" data-count={g.projects.length}>
+    <Group class="all__name">{g.name}</Group>
+    <div>
+      {g.projects.map((p) => (
+        <Tile project={p} later={!main} />
+      ))}
+    </div>
+  </section>
+))}

@@ -1,6 +1,6 @@
 ---
 /* The projects that don't stand in the room hang on the wall after it. */
-import { project } from '../content/projects';
+import { nameOf, project } from '../content/projects';
 const hang = [
   { id: 'nutriio', src: 'shots/nutriio-shop', w: 1200, h: 750 },
   { id: 'nexus', src: 'shots/nexus-events', w: 1200, h: 750 },
@@ -32,7 +32,10 @@ const rows = [hang.slice(0, 2), hang.slice(2, 4), hang.slice(4)];
                     src={`/${src}.webp`}
                     width={w}
                     height={h}
-                    alt={`${p.name}, screen 1`}
+                    alt={nameOf(
+                      p,
+                      p.screens.find((s) => s.src === src)!,
+                    )}
                     loading="lazy"
                     decoding="async"
                   />

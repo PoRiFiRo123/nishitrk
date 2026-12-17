@@ -1,0 +1,18 @@
+---
+/*
+ * The overview and every project's page, without a page around them. The panel fetches this once and
+ * then moves between projects without loading anything. It isn't a page of its own: vercel.json
+ * keeps it out of search results.
+ */
+import Overview from '../../components/projects/Overview.astro';
+import ProjectView from '../../components/projects/ProjectView.astro';
+import { projects } from '../../content/projects';
+export const partial = true;
+---
+
+<div data-part="all">
+  <Overview />
+</div>
+{projects.map((p) => (
+  <ProjectView project={p} heading="h2" />
+))}

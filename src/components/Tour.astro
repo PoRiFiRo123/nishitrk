@@ -136,10 +136,16 @@ const scenes = [
                 {one.line && <p>{one.line}</p>}
                 <div class="actions">
                   <a class="btn" href={`/projects/${one.id}`} data-project={one.id}>
-                    See the screens
+                    Open {one.name}
                   </a>
                   {one.code && (
-                    <a class="btn btn--line" href={one.code} target="_blank" rel="noopener">
+                    <a
+                      class="btn btn--line"
+                      href={one.code}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`Code of ${one.name} on GitHub`}
+                    >
                       Code
                     </a>
                   )}

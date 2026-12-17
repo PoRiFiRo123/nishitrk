@@ -1,16 +1,16 @@
 /*
  * Pi Sideload on the ultrawide: the run that its page shows as text, printed line by line.
  */
-import { $, $$, calm } from '../dom';
+import run from '../../content/terminal/pi-sideload-run.txt?raw';
+import { calm } from '../dom';
 import { win } from './camera';
 import { drawTerminal } from './screens';
 import { state } from './state';
 
 export const TERMINAL = 4;
 
-/** The text comes from the project's own page, so the two always match. */
-const page = $<HTMLTemplateElement>('template[data-template="pi-sideload"]').content;
-const lines = $$('pre span', page.querySelector('li')!).map((line) => line.textContent!);
+/** The same file its page shows, so the two always match. */
+const lines = run.trim().split('\n');
 
 /** Seconds after the start at which each line appears. */
 const times = (() => {

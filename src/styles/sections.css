@@ -324,6 +324,309 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- from college: three things pinned to the same wall ---------- */
+
+.college {
+  position: relative;
+  isolation: isolate;
+  background: var(--paper);
+  padding-top: 0;
+  transition: background-color 0.5s ease;
+}
+.college::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(/tex/plaster.webp) 0 0/460px;
+  mix-blend-mode: soft-light;
+  opacity: 0.42;
+  pointer-events: none;
+}
+[data-tone='dark'] .college::before {
+  opacity: 0.2;
+}
+.college .big {
+  max-width: 10ch;
+}
+.pinned {
+  display: grid;
+  grid-template-columns: minmax(0, 23fr) minmax(0, 11fr) minmax(0, 14fr);
+  gap: clamp(26px, 4.4vw, 74px);
+  align-items: start;
+  margin-top: clamp(44px, 5vw, 76px);
+}
+.pinned a {
+  display: grid;
+  text-decoration: none;
+  transition: transform 0.3s var(--out);
+}
+.pinned h3 {
+  letter-spacing: -0.012em;
+}
+
+.paper {
+  position: relative;
+  transform: rotate(-1.4deg);
+  padding: clamp(26px, 3.2vw, 50px) clamp(22px, 3.4vw, 54px) 30px;
+  text-align: center;
+  color: #1c1a17;
+  background: linear-gradient(170deg, #fffefa, #f1ede3);
+  box-shadow:
+    0 1px 0 #fff inset,
+    6px 10px 14px -6px rgba(8, 12, 12, 0.34),
+    20px 34px 50px -18px rgba(8, 12, 12, 0.45);
+}
+/* a strip of tape */
+.paper::before,
+.flyer::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -17px;
+  width: 108px;
+  height: 33px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: rgba(255, 193, 59, 0.82);
+  box-shadow: 0 2px 5px -1px rgba(0, 0, 0, 0.3);
+}
+.paper__journal,
+.paper__where {
+  font-size: 16px;
+  line-height: 1.35;
+  color: #5d574d;
+}
+.paper h3 {
+  margin: 18px 0 16px;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(26px, 2.5vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.paper__by {
+  margin-bottom: 4px;
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.paper__by b {
+  font-weight: 650;
+}
+/* the first lines of its two columns, running out */
+.paper__text {
+  height: 112px;
+  margin-top: 26px;
+  background:
+    linear-gradient(#b9b2a4 2px, transparent 2px) 0 0/46.5% 13px repeat-y,
+    linear-gradient(#b9b2a4 2px, transparent 2px) 100% 0/46.5% 13px repeat-y;
+  -webkit-mask-image: linear-gradient(#000, transparent);
+  mask-image: linear-gradient(#000, transparent);
+  opacity: 0.8;
+}
+.paper__go {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  margin-top: -26px;
+  padding: 2px 22px 0;
+  border-radius: 99px;
+  font-weight: 650;
+  font-size: 17px;
+  color: #fff;
+  background: #1c1a17;
+}
+
+.badge {
+  justify-items: center;
+  transform-origin: 50% 0;
+}
+.badge__strap {
+  width: 34px;
+  height: clamp(70px, 8vw, 128px);
+  margin-top: calc(-1 * clamp(44px, 5vw, 76px));
+  background: linear-gradient(90deg, #e2523e, #ff7c66 50%, #e2523e);
+  -webkit-mask-image: linear-gradient(transparent, #000 26%);
+  mask-image: linear-gradient(transparent, #000 26%);
+}
+.badge__card {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+  border-radius: 20px;
+  overflow: hidden;
+  text-align: center;
+  color: #1c1a17;
+  background: #fdf9f3;
+  box-shadow:
+    6px 10px 14px -6px rgba(8, 12, 12, 0.34),
+    20px 34px 50px -18px rgba(8, 12, 12, 0.5);
+}
+.badge__card > div {
+  display: grid;
+  gap: 5px;
+  padding: 44px 16px 20px;
+}
+.badge__card > div:first-child {
+  color: #2a0d08;
+  background: #ff7c66;
+}
+/* the slot the strap goes through */
+.badge__card::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  width: 54px;
+  height: 11px;
+  margin-left: -27px;
+  border-radius: 9px;
+  background: #7c2a1e;
+}
+.badge h3 {
+  font-weight: 700;
+  font-size: clamp(22px, 1.9vw, 28px);
+  line-height: 1.02;
+  font-stretch: 104%;
+}
+.badge__card p {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.badge__card b {
+  font-weight: 700;
+  font-size: clamp(19px, 1.55vw, 23px);
+  line-height: 1.1;
+}
+.badge__card b + p {
+  color: #5d574d;
+}
+
+.flyer {
+  position: relative;
+  transform: rotate(1.8deg);
+  margin-top: clamp(10px, 3vw, 46px);
+  padding: 0 22px 24px;
+  color: #fff;
+  background: linear-gradient(165deg, #1a1f5c, #0c1038 70%);
+  box-shadow:
+    6px 10px 14px -6px rgba(8, 12, 12, 0.34),
+    20px 34px 50px -18px rgba(8, 12, 12, 0.5);
+}
+.flyer::before {
+  background: rgba(125, 214, 205, 0.8);
+}
+.flyer svg {
+  width: calc(100% + 44px);
+  margin: 0 -22px;
+  overflow: hidden;
+}
+.flyer__stars path {
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.flyer h3 {
+  margin-top: -14px;
+  font-weight: 700;
+  font-size: clamp(44px, 4.6vw, 72px);
+  line-height: 0.9;
+  font-stretch: 108%;
+  letter-spacing: -0.04em;
+}
+.flyer p {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.flyer h3 + p {
+  margin-top: 8px;
+  font-weight: 650;
+}
+.flyer .flyer__by {
+  margin-top: 12px;
+  color: #c3caf2;
+}
+@media (hover: hover) and (pointer: fine) {
+  .paper:hover {
+    transform: rotate(0) translateY(-6px);
+  }
+  .flyer:hover {
+    transform: rotate(0.4deg) translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the badge swings as it comes into view, and whenever you brush past it */
+  [data-seen] .badge {
+    animation: dangle 2.6s cubic-bezier(0.3, 0, 0.4, 1) both;
+  }
+  [data-seen] .flyer__comet {
+    animation: arrive 1.1s 0.25s var(--out) both;
+  }
+  .pinned:not([data-seen]) .flyer__comet {
+    transform: translate(230px, -190px);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .badge:hover {
+      animation: dangle-again 2.6s cubic-bezier(0.3, 0, 0.4, 1);
+    }
+    .flyer:hover .flyer__comet {
+      animation: arrive-again 0.9s var(--out);
+    }
+  }
+}
+@keyframes dangle {
+  0% {
+    transform: rotate(11deg);
+  }
+  22% {
+    transform: rotate(-7.5deg);
+  }
+  44% {
+    transform: rotate(5deg);
+  }
+  64% {
+    transform: rotate(-2.8deg);
+  }
+  82% {
+    transform: rotate(1.2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes dangle-again {
+  0%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: rotate(6.5deg);
+  }
+  36% {
+    transform: rotate(-4.6deg);
+  }
+  56% {
+    transform: rotate(3deg);
+  }
+  76% {
+    transform: rotate(-1.4deg);
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translate(230px, -190px);
+  }
+}
+@keyframes arrive-again {
+  from {
+    transform: translate(230px, -190px);
+  }
+}
+
 /* ---------- the teal dado: skills and about ---------- */
 
 .dado {
@@ -371,6 +674,10 @@
 .about > div {
   display: grid;
   gap: 24px;
+}
+.about .btn {
+  justify-self: start;
+  margin-top: 6px;
 }
 .about p {
   font-size: clamp(20px, 1.75vw, 25px);
@@ -439,6 +746,31 @@
   }
   .career__say {
     position: static;
+  }
+  .pinned {
+    grid-template-columns: minmax(0, 10fr) minmax(0, 12fr);
+    gap: 64px 18px;
+  }
+  .pinned__paper {
+    grid-column: 1/-1;
+  }
+  .badge__strap {
+    height: 96px;
+    margin-top: -64px;
+  }
+  .badge__card > div {
+    padding: 38px 8px 18px;
+  }
+  .flyer {
+    margin-top: 6px;
+    padding: 0 16px 20px;
+  }
+  .flyer svg {
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+  }
+  .flyer p {
+    font-size: 16px;
   }
   .door[data-drawn] .door__frame {
     width: 46px;

@@ -1,0 +1,361 @@
+---
+/* The room taken apart: five lights, faders, the clock, the lamp, and how a page gets to a screen. */
+import { statSync } from 'node:fs';
+import '../styles/works.css';
+import Dock from '../components/Dock.astro';
+import Parts from '../components/Parts.astro';
+import { LIGHTS, lightPicture } from '../content/lights';
+import { changed, me } from '../content/me';
+import Page from '../layouts/Page.astro';
+import { articleData } from '../lib/search';
+
+const path = '/how-it-works';
+const name = 'How this 3D room works';
+const title = `${name} in a browser, by ${me.name}`;
+const summary = `The 3D room on ${me.name}’s site is five pictures of light, added up on your own screen. Move the faders and take it apart.`;
+
+/** The light pictures a laptop loads for the room, with their size in kilobytes. */
+const weight = (file: string) => statSync(`public/room/${file}.webp`).size / 1024;
+const load = [
+  ...LIGHTS.slice(0, 4).map((l) => ({ name: l.name, tint: l.tint, kb: weight(`wide-${l.id}`) })),
+  { name: 'Screens', tint: LIGHTS[4].tint, kb: weight('wide-glow') },
+  { name: 'Swinging lamp', tint: '#ffd9a0', kb: weight('wide-swing') },
+];
+const total = load.reduce((sum, l) => sum + l.kb, 0);
+
+const tints = [
+  ['Warm', '#ff9c46'],
+  ['Coral', '#ff5f4c'],
+  ['Pink', '#ff3fa4'],
+  ['Violet', '#8f52ff'],
+  ['Blue', '#2b8cff'],
+  ['Green', '#2fd07a'],
+];
+const route = [
+  {
+    name: 'Two text files',
+    text: 'One holds every word about me, the other lists my projects. Changing a sentence means changing one line.',
+  },
+  {
+    name: 'Astro',
+    text: 'It turns them into finished HTML pages, so there is something to read before a single script has run.',
+  },
+  {
+    name: 'GitHub and Vercel',
+    text: 'I push a change to GitHub. Vercel builds the site again and serves it from a place near you.',
+  },
+  {
+    name: 'Your screen',
+    text: 'The words come first, then a photo of the room. The live room takes over in exactly the same spot.',
+  },
+];
+---
+
+<Page
+  title={title}
+  summary={summary}
+  path={path}
+  share="how-it-works"
+  room={false}
+  published="2026-12-17"
+  changed={changed.howItWorks}
+  data={articleData({
+    path,
+    name,
+    title: name,
+    summary,
+    images: LIGHTS.map((l) => lightPicture(l.id)),
+    published: '2026-12-17',
+    changed: changed.howItWorks,
+  })}
+>
+  <a class="skip" href="#alone" slot="first">
+    Skip to the first light
+  </a>
+  <header class="bar">
+    <a href="/">{me.name}</a>
+    <p>
+      <a href="/">Back to the room</a>
+    </p>
+  </header>
+  <main class="works">
+    <div class="box" data-box>
+      <canvas class="box__live" aria-hidden="true"></canvas>
+      <i class="box__dark" aria-hidden="true"></i>
+      <div class="box__sheets">
+        {LIGHTS.map((l, i) => (
+          <figure data-light={l.id} style={`--tint:${l.tint}`}>
+            <img
+              src={`/${lightPicture(l.id)}`}
+              width="1400"
+              height="747"
+              alt={l.says}
+              decoding="async"
+              fetchpriority={i === 4 ? 'high' : undefined}
+              draggable="false"
+            />
+            <figcaption aria-hidden="true">{l.name}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <img class="box__depth" data-src="room/depth.webp" alt="" draggable="false" />
+      <button type="button" class="box__bulb" aria-label="The bulb. Drag it and let go, or press to push it">
+        <span class="glass" aria-hidden="true">
+          Pull me
+        </span>
+      </button>
+    </div>
+
+    <section class="opening" aria-label="Introduction">
+      <div class="opening__pin">
+        <div class="opening__copy">
+          <h1>{name}</h1>
+          <p>
+            The room on my home page isn’t a film, and your phone isn’t building it in 3D. It’s a few still
+            pictures, one for each light, added up again for every frame.
+          </p>
+          <p class="opening__hint">Scroll to put them together.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="alone" data-step="alone">
+      <div class="step__pin">
+        <div class="slab glass">
+          <h2>One light at a time</h2>
+          <p>
+            I built the room in Blender and rendered it once for every light, with all the others off. Pick
+            one to see what it does alone.
+          </p>
+          <div class="alone" role="group" aria-label="Light to see alone">
+            {LIGHTS.map((l, i) => (
+              <button type="button" data-alone={l.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+                <img src={`/${lightPicture(l.id)}`} width="1400" height="747" alt="" loading="lazy" />
+                <span>{l.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="faders" data-step="faders">
+      <div class="step__pin">
+        <div class="slab glass">
+          <h2>Light adds up</h2>
+          <p>
+            Switch on a second lamp and its light simply lands on top of the first. The page does the same
+            sum: each picture times its strength, all added together. Try it.
+          </p>
+          <div class="desk">
+            {LIGHTS.map((l) => (
+              <div class="fader" style={`--tint:${l.tint}`}>
+                <output aria-hidden="true">0</output>
+                <div
+                  class="fader__slot"
+                  role="slider"
+                  tabindex="0"
+                  data-fader={l.id}
+                  aria-label={l.name}
+                  aria-orientation="vertical"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                >
+                  <i>
+                    <b></b>
+                  </i>
+                </div>
+                <span aria-hidden="true">{l.name}</span>
+              </div>
+            ))}
+          </div>
+          <div class="tints" role="group" aria-label="Colour of the bulb">
+            <span aria-hidden="true">Bulb</span>
+            {tints.map(([label, hex], i) => (
+              <button
+                type="button"
+                data-tint={hex}
+                aria-label={label}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                style={`--tint:${hex}`}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="clock" data-step="clock">
+      <div class="step__pin">
+        <div class="slab glass">
+          <h2>Bengaluru sets the faders</h2>
+          <p>
+            The room keeps my time. The first sun comes in at a quarter to six, the evening sun at a quarter
+            past four, and the bulb goes on just before six. Turn the day.
+          </p>
+          <div class="day">
+            <div class="dial" data-dial>
+              <svg viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+              <div
+                class="dial__hand"
+                role="slider"
+                tabindex="0"
+                aria-label="Time in Bengaluru"
+                aria-valuemin="0"
+                aria-valuemax="1439"
+                aria-valuenow="1080"
+              >
+                <i></i>
+              </div>
+              <p class="dial__says" aria-hidden="true">
+                <b>6:00</b>
+                <span>Evening</span>
+              </p>
+            </div>
+            <ul class="day__levels" aria-hidden="true">
+              {LIGHTS.map((l) => (
+                <li data-level={l.id} style={`--tint:${l.tint}`}>
+                  <i></i>
+                  <span>{l.name}</span>
+                </li>
+              ))}
+            </ul>
+            <button type="button" class="btn btn--line" data-now>
+              Now in Bengaluru
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="lamp" data-step="lamp">
+      <div class="step__pin">
+        <div class="slab glass">
+          <h2>The lamp can swing</h2>
+          <p>
+            A swinging lamp drags every shadow with it. So I rendered the bulb hanging at five angles, and the
+            page blends the two nearest ones. <span class="by-hand">Pull the bulb and let go.</span>
+          </p>
+          <div class="lamps" aria-hidden="true">
+            {[-11, -5.5, 0, 5.5, 11].map((angle) => (
+              <i style={`--angle:${-angle}deg`}>
+                <svg viewBox="0 0 40 60">
+                  <path d="M20 0v34" />
+                  <circle cx="20" cy="42" r="8" />
+                </svg>
+              </i>
+            ))}
+          </div>
+          <button type="button" class="btn" data-push>
+            Push the bulb
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="step step--last" id="depth" data-step="depth">
+      <div class="step__pin">
+        <div class="slab glass">
+          <h2>Near things move more</h2>
+          <p>
+            One more picture holds no light at all. It says how far each spot stands out from the wall, so the
+            desk shifts more than the wall behind it. <span class="by-mouse">Move your pointer around.</span>
+            <span class="by-touch">Drag across the room.</span>
+          </p>
+          <label class="tick">
+            <input type="checkbox" role="switch" data-depth />
+            <i aria-hidden="true"></i>
+            Show the depth picture
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <div class="after">
+      <section class="route" id="route">
+        <h2 class="big">From a file to your screen</h2>
+        <Parts parts={route}>
+          <div class="pocket" data-pocket="3" aria-hidden="true">
+            <div class="pocket__words">
+              <b>I’m {me.name}.</b>
+              <strong>This room runs on my code.</strong>
+              <i></i>
+              <i></i>
+            </div>
+            <img src="/room/photo-tall-evening.webp" width="1200" height="1453" alt="" loading="lazy" />
+            <img
+              class="pocket__live"
+              src="/room/photo-tall-gold.webp"
+              width="1200"
+              height="1453"
+              alt=""
+              loading="lazy"
+            />
+            <p>
+              <span>Words</span>
+              <span>Photo</span>
+              <span>Live</span>
+            </p>
+          </div>
+        </Parts>
+      </section>
+
+      <section class="weight" id="weight">
+        <div class="weight__say">
+          <h2 class="big">The whole room weighs {Math.round(total)} KB</h2>
+          <p>
+            That’s all the light you just played with, at laptop size. A single photo from a phone camera is
+            usually bigger.
+          </p>
+        </div>
+        <ul style={`--total:${total}`}>
+          {load.map((l) => (
+            <li style={`--kb:${l.kb.toFixed(1)};--tint:${l.tint}`}>
+              <i aria-hidden="true"></i>
+              <b>{l.name}</b>
+              <span>{Math.round(l.kb)} KB</span>
+            </li>
+          ))}
+        </ul>
+        <div class="spare">
+          <h2>When a device can’t keep up</h2>
+          <dl>
+            <div>
+              <dt>A slow phone</dt>
+              <dd>The page draws fewer pixels while things move, and one sharp picture once they stop.</dd>
+            </div>
+            <div>
+              <dt>No graphics chip</dt>
+              <dd>It shows photographs of the room instead. They follow the clock too.</dd>
+            </div>
+            <div>
+              <dt>Less motion</dt>
+              <dd>If you ask your device for less of it, nothing flies or sways. The words stay the same.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="leave">
+        <h2 class="big">Take it apart yourself</h2>
+        <p>The code of this site is public, and so are the Blender scripts that built the room.</p>
+        <div class="actions">
+          <a class="btn" href={`${me.github}/nishitrk`} target="_blank" rel="noopener">
+            Read the code
+          </a>
+          <a class="btn btn--line" href="/projects">
+            See my projects
+          </a>
+        </div>
+        <p class="leave__by">
+          Built by <a href="/#about">{me.name}</a>, {me.role} at {me.employer} in {me.city}.
+        </p>
+      </section>
+    </div>
+  </main>
+  <Dock />
+  <script>
+    import '../scripts/works';
+  </script>
+</Page>

@@ -1,18 +1,21 @@
+import { LIGHTS, lightPicture } from '../content/lights';
+import { changed } from '../content/me';
 import { pictures, projects } from '../content/projects';
-import { address } from '../lib/search';
+import { address, changedOn } from '../lib/search';
 
-/** Every page, with its pictures, for search engines. */
+/** Every page, with the day it last changed and its pictures, for search engines. */
 export const GET = () => {
-  const today = new Date().toISOString().slice(0, 10);
+  const times = ['morning', 'day', 'gold', 'evening', 'night'];
   const pages = [
-    { path: '/', images: ['og/home.jpg'] },
-    { path: '/projects', images: [] },
-    ...projects.map((p) => ({ path: `/projects/${p.id}`, images: pictures(p) })),
+    { path: '/', day: changed.home, images: times.map((t) => `room/photo-wide-${t}.webp`) },
+    { path: '/projects', day: changed.projects, images: [] },
+    { path: '/how-it-works', day: changed.howItWorks, images: LIGHTS.map((l) => lightPicture(l.id)) },
+    ...projects.map((p) => ({ path: `/projects/${p.id}`, day: changedOn(p), images: pictures(p) })),
   ];
   const body = pages
     .map(
-      ({ path, images }) =>
-        `  <url>\n    <loc>${address(path)}</loc>\n    <lastmod>${today}</lastmod>\n` +
+      ({ path, day, images }) =>
+        `  <url>\n    <loc>${address(path)}</loc>\n    <lastmod>${day}</lastmod>\n` +
         images
           .map((i) => `    <image:image><image:loc>${address(`/${i}`)}</image:loc></image:image>\n`)
           .join('') +

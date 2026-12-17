@@ -2,20 +2,30 @@
  * One entry per project, in the order the panel lists them.
  *
  * `line` is one sentence in your own words. It is empty for now; as soon as you write it,
- * it shows under the project's name, on its card in the room and in search results.
+ * it shows under the project's name, on its card in the room and in search results. `story` and
+ * `how` are the place for more: see "Write about a project" in README.md.
  */
 
+import { called } from './screens';
 import run from './terminal/pi-sideload-run.txt?raw';
 import status from './terminal/pi-sideload-status.txt?raw';
 
 /** What a screenshot was taken on, so it gets the right frame around it. A terminal is plain text. */
 export type Picture = { on: 'phone' | 'android' | 'display' | 'browser'; src: string };
-export type Screen = Picture | { on: 'terminal'; text: string };
+export type Screen = Picture | { on: 'terminal'; src: string; text: string };
+/** One part of how something works: its name, and a sentence about it. */
+export type Part = { name: string; text: string };
 
 export type Project = {
   id: string;
   name: string;
   line: string;
+  /** More about it, a paragraph per entry. Shows under its name. */
+  story?: string[];
+  /** How it works, one part after another, in the order things travel. Draws itself as a cable. */
+  how?: Part[];
+  /** The day its page last changed in a way a reader would notice, such as '2026-12-17'. */
+  changed?: string;
   /** Public code and live site, if there are any. */
   code?: string;
   site?: string;
@@ -35,7 +45,8 @@ const android = (...names: string[]): Picture[] => names.map((n) => ({ on: 'andr
 const display = (...names: string[]): Picture[] => names.map((n) => ({ on: 'display', src: n }));
 const browser = (...names: string[]): Picture[] => names.map((n) => ({ on: 'browser', src: `shots/${n}` }));
 
-const terminal = (...texts: string[]): Screen[] => texts.map((text) => ({ on: 'terminal', text }));
+const terminal = (texts: Record<string, string>): Screen[] =>
+  Object.entries(texts).map(([src, text]) => ({ on: 'terminal', src, text }));
 
 const github = (repo: string) => `https://github.com/PoRiFiRo123/${repo}`;
 const carlink = { name: 'CarLink', href: 'https://github.com/F-e-n-y-x/CarLink' };
@@ -111,7 +122,7 @@ export const projects: Project[] = [
     code: github('pi-sideload'),
     paint: ['#43102a', '#b52f5c'],
     rows: [1, 1],
-    screens: terminal(run, status),
+    screens: terminal({ 'pi-sideload-run': run, 'pi-sideload-status': status }),
   },
   {
     id: 'paisa-pulse',
@@ -265,6 +276,13 @@ export const onTile = (p: Project): Picture[] => {
 };
 /** Where the small copy of a picture is (src/pages/tiles makes them). */
 export const small = (s: Picture) => `tiles/${s.src.split('/').pop()}.webp`;
+
+/** What a screen is called, after the name of its project. */
+export const nameOf = (p: Project, s: Screen) => {
+  const file = s.src.split('/').pop()!;
+  if (!called[file]) throw new Error(`Give "${file}" a name in src/content/screens.ts`);
+  return `${p.name}, ${called[file]}`;
+};
 
 /** The picture files of a project, without the text of its terminals. */
 export const pictures = (p: Project): string[] =>

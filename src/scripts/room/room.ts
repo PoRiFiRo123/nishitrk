@@ -8,7 +8,7 @@ import { $, $$, calm, clamp, file, mark, root } from '../dom';
 import { placeCable, sendPulse } from './cable';
 import { between, CLOSE, marks, measure, noteRest, viewOf, whereabouts, win, type Place } from './camera';
 import { RoomRenderer, type CloseUp, type Device, type Rect } from './gl';
-import { colour, DAY, hsl, MOVING, SCENES, type Mix, type RGB } from './lights';
+import { colour, DAY, GLOW, hsl, MOVING, SCENES, type Mix, type RGB } from './lights';
 import { Pace } from './pace';
 import { clockFace, drawDisplay, halfDay } from './screens';
 import { show, state } from './state';
@@ -232,12 +232,6 @@ function swing(dt: number) {
   return BULB_IN_VIEW.includes(state.at);
 }
 
-const GLOW: Record<Device, { tint: RGB; strength: number }> = {
-  monitor: { tint: colour('#4f9bff'), strength: 2.4 },
-  frame: { tint: colour('#ffb97a'), strength: 0.22 },
-  phone: { tint: colour('#8f86ff'), strength: 0.36 },
-  bike: { tint: colour('#9fdcd6'), strength: 0.16 },
-};
 let glow = 0.3;
 const setGlow = (value: number) => {
   glow = value;
