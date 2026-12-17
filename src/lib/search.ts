@@ -76,6 +76,18 @@ const trail = (...steps: [string, string][]) => ({
 
 const graph = (...nodes: object[]) => JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes });
 
+/**
+ * A date the way Google wants it in structured data: with the time and the time zone. A day on its
+ * own, such as '2026-12-17', is the start of that day in Bengaluru.
+ */
+export function moment(date: string) {
+  const [day, time = '00:00+05:30'] = date.split('T');
+  const full = `${day}T${time.replace(/^(\d\d:\d\d)(?!:)/, '$1:00')}`;
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|[+-]\d\d:\d\d)$/.test(full) || Number.isNaN(Date.parse(full)))
+    throw new Error(`"${date}" is not a date: use 2026-12-17 or 2026-12-17T09:14+05:30`);
+  return full;
+}
+
 /** The first day the site was up. */
 const since = '2026-12-16';
 
@@ -87,8 +99,8 @@ export const homeData = (title: string) =>
     name: title,
     isPartOf: { '@id': siteId },
     mainEntity: { '@id': personId },
-    dateCreated: since,
-    dateModified: changed.home,
+    dateCreated: moment(since),
+    dateModified: moment(changed.home),
   });
 
 export const projectsData = (title: string) =>
@@ -100,7 +112,7 @@ export const projectsData = (title: string) =>
       name: title,
       isPartOf: { '@id': siteId },
       author: { '@id': personId },
-      dateModified: changed.projects,
+      dateModified: moment(changed.projects),
       mainEntity: {
         '@type': 'ItemList',
         itemListElement: projects.map((p, i) => ({
@@ -125,7 +137,7 @@ export const projectData = (p: Project, title: string) =>
       url: address(`/projects/${p.id}`),
       name: title,
       isPartOf: { '@id': siteId },
-      dateModified: changedOn(p),
+      dateModified: moment(changedOn(p)),
       primaryImageOfPage: address(`/og/${p.id}.jpg`),
       mainEntity: {
         '@type': p.code ? 'SoftwareSourceCode' : 'CreativeWork',
@@ -166,8 +178,8 @@ export const articleData = (a: {
       url: address(a.path),
       mainEntityOfPage: address(a.path),
       image: a.images.map((src) => address(`/${src}`)),
-      datePublished: a.published,
-      dateModified: a.changed,
+      datePublished: moment(a.published),
+      dateModified: moment(a.changed),
       inLanguage: 'en',
       isPartOf: { '@id': siteId },
       author: { '@id': personId },

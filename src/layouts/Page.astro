@@ -4,7 +4,7 @@ import '../styles/base.css';
 import { me } from '../content/me';
 import { heroView } from '../lib/hero-view';
 import { lightAt, minuteInBengaluru } from '../lib/light';
-import { address } from '../lib/search';
+import { address, moment } from '../lib/search';
 
 interface Props {
   title: string;
@@ -78,8 +78,8 @@ framePhoto();addEventListener('resize',framePhoto);})()`;
     {!hidden && <link rel="canonical" href={url} />}
 
     <meta property="og:type" content={path === '/' ? 'profile' : published ? 'article' : 'website'} />
-    {published && <meta property="article:published_time" content={published} />}
-    {changed && <meta property="article:modified_time" content={changed} />}
+    {published && <meta property="article:published_time" content={moment(published)} />}
+    {changed && <meta property="article:modified_time" content={moment(changed)} />}
     <meta property="og:locale" content="en_IN" />
     <meta property="og:site_name" content={me.name} />
     <meta property="og:title" content={title} />
