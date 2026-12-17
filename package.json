@@ -12,7 +12,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "format": "prettier --write .",
-    "pictures": "node tools/pictures.mjs"
+    "pictures": "node tools/pictures.mjs",
+    "icon": "node tools/icon.mjs"
   },
   "dependencies": {
     "astro": "^7.5.2",

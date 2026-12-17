@@ -113,6 +113,13 @@ The note on the contact screen is copied and LinkedIn opens, so nothing needs se
 notes sent to your inbox instead, make a form at [Formspree](https://formspree.io) and put its
 address in Vercel as `PUBLIC_NOTE_ENDPOINT` (see `.env.example`), then redeploy.
 
+## The icon
+
+The N in the browser tab is lit like the room: by the time of day in Bengaluru, or by the light someone
+picked. `npm run icon` draws all of it from `tools/icon.mjs`: the five lights in `public/tab`, and the
+evening one for search results, bookmarks and phones. After a change, raise `ICON` in
+`src/layouts/Page.astro` and the numbers in `public/site.webmanifest`.
+
 ## Get found on Google
 
 The site does its part: each page has its own title, description, address and structured data that

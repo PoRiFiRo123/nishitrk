@@ -101,6 +101,10 @@ export function sync() {
   root.style.setProperty('--lamp', button);
   if (!MOVING.includes(scene ?? '')) $('.bulb').style.removeProperty('--lamp');
   state.redraw = true;
+
+  // the icon in the browser tab takes the same light, by the hour unless someone changed it
+  const lightsOut = state.bulbOn === false && (dark || state.at === 'foot');
+  window.lightTab?.(lightsOut ? 'night' : playing ? 'evening' : state.pick === 'now' ? '' : state.pick);
 }
 
 const setInk = (ink: 'dark' | 'light') => {

@@ -35,6 +35,15 @@ const image = address(`/og/${existsSync(`public/og/${share}.jpg`) ? share : 'pro
 const early = `(function(d){var l=(${lightAt})((${minuteInBengaluru})()),dark=l==='morning'||l==='day';
 d.dataset.light=l;d.dataset.ink=dark?'dark':'light';d.dataset.tone=dark?'light':'dark';})(document.documentElement)`;
 
+// Browsers keep icons for a long time: raise this when the drawing changes (see tools/icon.mjs).
+const ICON = 2;
+
+// The icon in the tab is lit like the room: by the time of day, or by the light someone picked there.
+const tab = `(function(){var light=${lightAt},minute=${minuteInBengaluru},link=document.querySelector('link[type="image/svg+xml"]'),picked='',shown='';
+function set(){var l=picked||light(minute());if(l!==shown)link.href='/tab/'+(shown=l)+'.svg?v=${ICON}';}
+window.lightTab=function(l){picked=l||'';set();};
+set();setInterval(set,60000);document.addEventListener('visibilitychange',set);})()`;
+
 // Puts up a photo of the room straight away, lined up with the live room that replaces it, and sets the clock.
 const photo = `(function(){var m=(${minuteInBengaluru})(),clock=document.getElementById('clock');
 if(clock)clock.textContent=((Math.floor(m/60)+11)%12+1)+':'+String(m%60).padStart(2,'0')+(m<720?' am':' pm');
@@ -82,10 +91,12 @@ framePhoto();addEventListener('resize',framePhoto);})()`;
     <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href={`/favicon.ico?v=${ICON}`} sizes="32x32" />
+    <link rel="icon" href={`/favicon.svg?v=${ICON}`} type="image/svg+xml" />
+    <link rel="icon" href={`/favicon.png?v=${ICON}`} type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href={`/apple-touch-icon.png?v=${ICON}`} />
+    <link rel="manifest" href={`/site.webmanifest?v=${ICON}`} />
+    <script is:inline set:html={tab} />
     <meta name="theme-color" content={room ? '#d9d6d0' : '#0d0a10'} />
     <link rel="me" href={me.github} />
     <link rel="me" href={me.linkedin} />
