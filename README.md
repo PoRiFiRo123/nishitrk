@@ -113,6 +113,14 @@ The note on the contact screen is copied and LinkedIn opens, so nothing needs se
 notes sent to your inbox instead, make a form at [Formspree](https://formspree.io) and put its
 address in Vercel as `PUBLIC_NOTE_ENDPOINT` (see `.env.example`), then redeploy.
 
+## The icon
+
+`public/favicon.svg` is the lamp's cord bent into an N, and the bulb in the tab follows the one in the
+room (`src/scripts/room/tab.ts`, which finds the parts by their colours). `tools/icon` has the bigger
+drawings: `tile.svg` for `favicon.png` and the 192 and 512 icons, `app.svg` for
+`apple-touch-icon.png`, `mask.svg` for `icon-mask.png`. After a new drawing, raise the number after
+`?v=` in `src/layouts/Page.astro` and `public/site.webmanifest`.
+
 ## Get found on Google
 
 The site does its part: each page has its own title, description, address and structured data that

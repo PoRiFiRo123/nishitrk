@@ -12,6 +12,7 @@ import { colour, DAY, GLOW, hsl, MOVING, SCENES, type Mix, type RGB } from './li
 import { Pace } from './pace';
 import { clockFace, drawDisplay, halfDay } from './screens';
 import { show, state } from './state';
+import { showInTab } from './tab';
 import { fillTerminal, playTerminal, printing, TERMINAL } from './terminal';
 import { connect, drawWires, linking, paintDesk, refreshDesk, setUpWires, stopLinking } from './wires';
 
@@ -100,6 +101,7 @@ export function sync() {
       : (SCENES[scene ?? '']?.button ?? '#ffb45e');
   root.style.setProperty('--lamp', button);
   if (!MOVING.includes(scene ?? '')) $('.bulb').style.removeProperty('--lamp');
+  showInTab(state.bulbOn === false ? 'off' : scene ? button : 'lit');
   state.redraw = true;
 }
 
