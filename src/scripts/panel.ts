@@ -5,6 +5,7 @@
  */
 import { $, $$, calm, clamp, file, root } from './dom';
 import { dress, Live, prepareLive } from './live';
+import { roomTitle } from './title';
 import { addressOf, currentRoute, type Route } from './routes';
 import { startViewer } from './viewer';
 
@@ -36,7 +37,6 @@ let opener: HTMLElement | null = null;
 let byKeys = false;
 addEventListener('keydown', () => (byKeys = true), true);
 addEventListener('pointerdown', () => (byKeys = false), true);
-const roomTitle = document.title;
 const owner = $<HTMLMetaElement>('meta[name=author]').content;
 
 type Hooks = { opened?: () => void; closed?: () => void };
@@ -242,7 +242,7 @@ function title() {
       ? `${nameOf(route.id)}, a project by ${owner}`
       : route.at === 'all'
         ? `Projects by ${owner}`
-        : roomTitle;
+        : roomTitle();
 }
 
 /** Which movement is still running; a newer one takes over from it. */

@@ -113,6 +113,11 @@ The note on the contact screen is copied and LinkedIn opens, so nothing needs se
 notes sent to your inbox instead, make a form at [Formspree](https://formspree.io) and put its
 address in Vercel as `PUBLIC_NOTE_ENDPOINT` (see `.env.example`), then redeploy.
 
+## The title in the tab
+
+On the home page it follows the visitor (`src/scripts/title.ts`): "Experience | Nishit R Kirani" at the
+experience, a project's name at its stop. Search engines read the title the page comes with.
+
 ## The icon
 
 The N in the browser tab is lit like the room: by the time of day in Bengaluru, or by the light someone

@@ -4,6 +4,7 @@ import { startNote } from './note';
 import { closePanel, startPanel } from './panel';
 import { follow, go, startRoom } from './room/room';
 import { state } from './room/state';
+import { startTitle } from './title';
 
 const behind = [$('main'), $('.bar')];
 startPanel({
@@ -41,6 +42,7 @@ new IntersectionObserver(
 ).observe(pinned);
 startNote();
 startRoom();
+startTitle();
 
 // arriving from another page at a section, such as /#contact
 if (/^#[a-z-]+$/.test(location.hash) && $$(location.hash).length)
